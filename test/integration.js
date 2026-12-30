@@ -49,5 +49,88 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(firmware?.val, "1052633-R20");
             });
         });
+
+        suite("With two fake AdoraWash V4000 and a removed Appliance", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance[]} */
+            let fakes;
+
+            before(async () => {
+                harness = getHarness();
+                fakes = [new FakeAppliance(V4000, "running"), new FakeAppliance(V4000, "second-idle")];
+                await Promise.all(fakes.map(fake => fake.start()));
+            });
+
+            after(async () => {
+                await Promise.all(fakes.map(fake => fake.stop()));
+            });
+
+            it("creates both devices and deletes the device of the removed Appliance", async function () {
+                this.timeout(60_000);
+                await harness.objects.setObjectAsync("vzug.0.99999_999999", {
+                    type: "device",
+                    common: { name: "Removed Appliance" },
+                    native: { host: "192.0.2.1" },
+                });
+                await harness.objects.setObjectAsync("vzug.0.99999_999999.info.model", {
+                    type: "state",
+                    common: { name: "Model", type: "string", role: "info.model", read: true, write: false },
+                    native: {},
+                });
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                instance.native.appliances = fakes.map(fake => ({ host: fake.host }));
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const connection = await harness.states.getStateAsync("vzug.0.info.connection");
+                assert.equal(connection?.val, true);
+                const first = await harness.states.getStateAsync("vzug.0.12345_678901.status.state");
+                assert.equal(first?.val, "running");
+                const second = await harness.states.getStateAsync("vzug.0.12345_678902.status.state");
+                assert.equal(second?.val, "idle");
+                // the cleanup runs right after the first polls
+                for (let i = 0; i < 50 && (await harness.objects.getObjectAsync("vzug.0.99999_999999")); i++) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                assert.equal(await harness.objects.getObjectAsync("vzug.0.99999_999999"), null);
+                assert.equal(await harness.objects.getObjectAsync("vzug.0.99999_999999.info.model"), null);
+            });
+        });
+
+        suite("With a fake AdoraWash V4000 that requires a login", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(V4000, "running");
+                fake.requireLogin("fake-user", "fake-secret-pw");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("logs in with the password that admin stored encrypted", async function () {
+                this.timeout(60_000);
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                const password = await harness.encryptValue("fake-secret-pw");
+                assert.notEqual(password, "fake-secret-pw");
+                instance.native.appliances = [{ host: fake.host, username: "fake-user", password }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const connection = await harness.states.getStateAsync("vzug.0.info.connection");
+                assert.equal(connection?.val, true);
+                const reachable = await harness.states.getStateAsync("vzug.0.12345_678901.info.reachable");
+                assert.equal(reachable?.val, true);
+            });
+        });
     },
 });

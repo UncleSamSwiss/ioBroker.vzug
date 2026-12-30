@@ -32,11 +32,20 @@ const FIRMWARE_ONLY: PollParts = { status: false, firmware: true };
 export interface ApplianceSyncOptions {
     /** IP address or host name of the Appliance, optionally with `:port`. */
     host: string;
+    /** Username for the login (HTTP digest authentication); no login when empty. */
+    username?: string;
+    /** Password for the login. */
+    password?: string;
     intervals: PollIntervals;
     /** Wait before the retry of a failed request (default 1 s). */
     retryDelayMs?: number;
     /** Timeout of one request (default 10 s). */
     timeoutMs?: number;
+    /**
+     * Device ID of an existing device that belongs to this host, from an earlier run. Until the Appliance
+     * answers, its `info.reachable` and refresh button are handled through this device.
+     */
+    knownDeviceId?: string;
     /** Called whenever the reachability changes (also on the first poll). */
     onReachableChange?: (reachable: boolean) => void;
 }
@@ -54,6 +63,7 @@ export class ApplianceSync {
     private readonly client: ApplianceClient;
     private meta: ApplianceMeta | undefined;
     private reachableValue: boolean | undefined;
+    private loginRejectedValue = false;
     private lastStatus: ProgramStatus | undefined;
     private endTime: number | null = null;
     private lastError = "";
@@ -62,6 +72,7 @@ export class ApplianceSync {
     private pollAgain = false;
     private pendingParts: PollParts = { status: false, firmware: false };
     private statusPolled = false;
+    private firmwarePolled = false;
     private statusDueAt = 0;
     private firmwareDueAt = 0;
     private readonly firmware: FirmwareSync;
@@ -74,8 +85,15 @@ export class ApplianceSync {
             host: options.host,
             retryDelayMs: options.retryDelayMs,
             timeoutMs: options.timeoutMs,
+            username: options.username,
+            password: options.password,
         });
         this.firmware = new FirmwareSync(port, this.client, options.intervals.firmwareMs ?? 6 * 3600_000);
+    }
+
+    /** Whether the Appliance rejected the login (or requires one) at the last poll. */
+    public get loginRejected(): boolean {
+        return this.loginRejectedValue;
     }
 
     /** The host this sync talks to. */
@@ -86,6 +104,11 @@ export class ApplianceSync {
     /** Device ID (serial number), known after the Appliance was reached once. */
     public get deviceId(): string | undefined {
         return this.meta ? deviceIdOf(this.meta.serial) : undefined;
+    }
+
+    /** Device ID of the Appliance, or of the device known from an earlier run until the Appliance answers. */
+    private get currentDeviceId(): string | undefined {
+        return this.deviceId ?? this.options.knownDeviceId;
     }
 
     /** Whether the last poll reached the Appliance. */
@@ -119,7 +142,7 @@ export class ApplianceSync {
      * @returns whether the state belongs to this Appliance
      */
     public async handleStateChange(id: string, state: ioBroker.State | null | undefined): Promise<boolean> {
-        const deviceId = this.deviceId;
+        const deviceId = this.currentDeviceId;
         if (!deviceId || !id.startsWith(`${this.port.namespace}.${deviceId}.`)) {
             return false;
         }
@@ -164,6 +187,7 @@ export class ApplianceSync {
 
     private async runPolls(): Promise<void> {
         this.statusPolled = false;
+        this.firmwarePolled = false;
         try {
             do {
                 this.pollAgain = false;
@@ -202,7 +226,13 @@ export class ApplianceSync {
         let ms = statusMs;
         let parts: PollParts = { status: true, firmware: false };
         if (this.reachable && this.meta) {
-            const firmwareMs = Math.max(0, this.firmwareDueAt - now);
+            let firmwareMs: number;
+            if (this.firmwarePolled) {
+                firmwareMs = this.firmware.nextDelayMs();
+                this.firmwareDueAt = now + firmwareMs;
+            } else {
+                firmwareMs = Math.max(0, this.firmwareDueAt - now);
+            }
             if (firmwareMs < statusMs) {
                 ms = firmwareMs;
                 parts = FIRMWARE_ONLY;
@@ -239,6 +269,7 @@ export class ApplianceSync {
             await this.writeStatus(status, fetchedAt);
             this.lastStatus = status;
             this.statusPolled = true;
+            this.loginRejectedValue = false;
             if (parts.firmware && this.deviceId) {
                 await this.pollFirmware(this.deviceId);
             }
@@ -247,7 +278,15 @@ export class ApplianceSync {
             if (this.stopped) {
                 return;
             }
-            if (e instanceof ApplianceError) {
+            this.loginRejectedValue = e instanceof ApplianceError && e.kind === "authFailed";
+            if (this.loginRejectedValue) {
+                const what = this.options.username ? "rejected the login" : "requires a login";
+                await this.setReachable(
+                    false,
+                    `The Appliance at ${this.host} ${what}: check username and password in the adapter settings`,
+                    "error",
+                );
+            } else if (e instanceof ApplianceError) {
                 await this.setReachable(false, e.message);
             } else {
                 this.logOnce("error", `Updating the Appliance at ${this.host} failed: ${String(e)}`);
@@ -257,14 +296,22 @@ export class ApplianceSync {
 
     private async pollFirmware(deviceId: string): Promise<void> {
         await this.firmware.poll(deviceId);
-        this.firmwareDueAt = Date.now() + this.firmware.nextDelayMs();
+        this.firmwarePolled = true;
     }
 
-    private async setReachable(reachable: boolean, reason = ""): Promise<void> {
+    /**
+     * Writes `info.reachable` and logs a change.
+     *
+     * @param reachable - Whether the Appliance answered
+     * @param reason - Why it is not reachable
+     * @param level - With `error`, `reason` is logged as it is (a problem the user must fix)
+     */
+    private async setReachable(reachable: boolean, reason = "", level: "info" | "error" = "info"): Promise<void> {
         const changed = this.reachableValue !== reachable;
         this.reachableValue = reachable;
-        if (this.deviceId) {
-            await this.port.setStateChangedAsync(`${this.deviceId}.info.reachable`, { val: reachable, ack: true });
+        const deviceId = this.currentDeviceId;
+        if (deviceId) {
+            await this.port.setStateChangedAsync(`${deviceId}.info.reachable`, { val: reachable, ack: true });
         }
         if (reachable) {
             if (changed) {
@@ -272,6 +319,8 @@ export class ApplianceSync {
                 this.port.log.info(`Connected to ${name} at ${this.host}`);
             }
             this.lastError = "";
+        } else if (level === "error") {
+            this.logOnce("error", reason);
         } else {
             this.logOnce("info", `The Appliance at ${this.host} is not reachable (${reason}), retrying later`);
         }

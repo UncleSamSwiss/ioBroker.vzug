@@ -16,6 +16,7 @@
             "type": "table",
             "label": "Appliances",
             "uniqueColumns": ["host"],
+            "encryptedAttributes": ["password"],
             "useCardFor": ["xs", "sm"],
             "xs": 12,
             "sm": 12,
@@ -29,7 +30,22 @@
                     "title": "IP address or host name",
                     "help": "Optionally with a port, e.g. 192.168.1.20:8080",
                     "default": "",
-                    "width": "100%"
+                    "width": "40%"
+                },
+                {
+                    "type": "text",
+                    "attr": "username",
+                    "title": "Username",
+                    "help": "Only if the appliance requires a login",
+                    "default": "",
+                    "width": "30%"
+                },
+                {
+                    "type": "password",
+                    "attr": "password",
+                    "title": "Password",
+                    "default": "",
+                    "width": "30%"
                 }
             ]
         },
