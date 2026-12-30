@@ -25,6 +25,8 @@ V-ZUG is a trademark of V-ZUG AG. This adapter is not made, endorsed or supporte
 
 Add one row per appliance with its **IP address or host name**, for example `192.168.1.20`. You can add a port (`192.168.1.20:8080`) if the appliance is reached through a proxy. Give the appliance a fixed IP address in your router so that it doesn't change.
 
+One instance handles any number of appliances; each one is polled on its own, so a slow or switched-off appliance doesn't delay the others. When you remove a row, the adapter deletes that appliance's device and all its states at the next start. The device of an appliance that is only switched off is kept, with its last values.
+
 ### Polling intervals
 
 | Setting         | Default    | Minimum    | Used when                                 |
@@ -59,7 +61,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 `status.state` changes to `finished` when the remaining time reaches zero, even though the appliance still reports the program (for example while a washer loosens the laundry until the door is opened). Use it in scripts to get notified when a program is done.
 
-`info.connection` of the instance is `true` only while every configured appliance is reachable.
+`info.connection` of the instance is `true` only while every configured appliance is reachable. An unreachable appliance keeps its last values; the problem is logged once (not on every poll), and the reconnection is logged as info.
 
 ## Changelog
 
@@ -72,6 +74,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 - (UncleSamSwiss) initial release
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
+- (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
 
 ## License
 

@@ -4,6 +4,7 @@
  */
 import type { AdapterPort } from "./adapter-port.ts";
 import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
+import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
 
 /** One row of the Appliance table. */
 export interface ApplianceOptions {
@@ -32,14 +33,17 @@ export class ApplianceManager {
         this.options = options;
     }
 
-    /** Starts all Appliance syncs; resolves when each one finished its first poll. */
+    /**
+     * Starts all Appliance syncs; resolves when each one finished its first poll. Then deletes the devices
+     * of Appliances that were removed from the table.
+     */
     public async start(): Promise<void> {
         await this.setConnection(false);
-        const hosts = this.options.appliances.map(a => a.host.trim()).filter(host => host !== "");
+        const hosts = [...new Set(this.options.appliances.map(a => a.host.trim()).filter(host => host !== ""))];
         if (hosts.length === 0) {
             this.port.log.warn("No Appliance is configured: add one in the adapter settings");
-            return;
         }
+        const known = await knownDeviceIds(this.port, hosts);
         for (const host of hosts) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
@@ -47,11 +51,16 @@ export class ApplianceManager {
                     intervals: this.options.intervals,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
+                    knownDeviceId: known.get(host),
                     onReachableChange: () => this.updateConnection(),
                 }),
             );
         }
         await Promise.all(this.syncs.map(sync => sync.start()));
+        await deleteRemovedDevices(
+            this.port,
+            this.syncs.map(sync => ({ host: sync.host, deviceId: sync.deviceId })),
+        );
     }
 
     /** Stops all timers and requests. */
