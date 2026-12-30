@@ -52,6 +52,8 @@ export const STATE_LINES: string[] = [
     "- eco.* (water in l, energy in kWh): totals, averages, last program",
     "- settings.<category>.<command>: user settings of the appliance's menu (boolean, string with states, number",
     "    with min/max, buttons); writable ones are sent to the appliance",
+    "- washers with OptiDos: optidos.detergentA/B (string with states), optidos.dosageA/B (number with min/max),",
+    "    both writable; optidos.levelA/B: fill level of the tray (read-only text, e.g. reserve)",
     "- firmware.*: aiVersion, hhgVersion, updateAvailable, updatePossible, updateRunning, progress; buttons",
     "    firmware.check and firmware.install",
     "- fridges and wine coolers: zones.<zone>.temperature, zones.<zone>.targetTemperature (writable),",

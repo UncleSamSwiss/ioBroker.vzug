@@ -232,6 +232,41 @@ export function applianceValueOf(setting: UserSetting, val: ioBroker.StateValue)
     }
 }
 
+/**
+ * Changes the managed keys of an existing state's `common` (name, type, role, min, max, options …) to the wanted
+ * ones, and keeps everything else the user configured.
+ *
+ * @param port - The adapter
+ * @param id - State ID relative to the namespace
+ * @param current - The state's `common` now
+ * @param wanted - The `common` it should have
+ */
+export async function updateStateCommon(
+    port: AdapterPort,
+    id: string,
+    current: Partial<ioBroker.StateCommon>,
+    wanted: ioBroker.StateCommon,
+): Promise<void> {
+    const patch: Record<string, unknown> = {};
+    for (const key of MANAGED_KEYS) {
+        const want = wanted[key] ?? null;
+        if (JSON.stringify(current[key] ?? null) !== JSON.stringify(want)) {
+            patch[key] = want;
+        }
+    }
+    if (Object.keys(patch).length > 0) {
+        await port.extendObjectAsync(id, { common: patch });
+    }
+    const wantStates = wanted.states ?? null;
+    if (JSON.stringify(current.states ?? null) !== JSON.stringify(wantStates)) {
+        // clear first: extendObject merges, so old options would stay
+        await port.extendObjectAsync(id, { common: { states: null } });
+        if (wantStates !== null) {
+            await port.extendObjectAsync(id, { common: { states: wantStates } });
+        }
+    }
+}
+
 /** A setting known in the tree, with where it lives. */
 interface KnownSetting {
     category: string;
@@ -402,37 +437,12 @@ export class UserSettings {
         if (!existing) {
             await this.port.setObjectNotExistsAsync(id, { type: "state", common, native: {} });
         } else {
-            await this.updateCommon(id, existing.common as Partial<ioBroker.StateCommon>, common);
+            await updateStateCommon(this.port, id, existing.common as Partial<ioBroker.StateCommon>, common);
         }
         this.known.set(relativeId, { category, setting });
         const val = settingValue(setting);
         if (val !== undefined) {
             await this.port.setStateChangedAsync(id, { val, ack: true });
-        }
-    }
-
-    private async updateCommon(
-        id: string,
-        current: Partial<ioBroker.StateCommon>,
-        wanted: ioBroker.StateCommon,
-    ): Promise<void> {
-        const patch: Record<string, unknown> = {};
-        for (const key of MANAGED_KEYS) {
-            const want = wanted[key] ?? null;
-            if (JSON.stringify(current[key] ?? null) !== JSON.stringify(want)) {
-                patch[key] = want;
-            }
-        }
-        if (Object.keys(patch).length > 0) {
-            await this.port.extendObjectAsync(id, { common: patch });
-        }
-        const wantStates = wanted.states ?? null;
-        if (JSON.stringify(current.states ?? null) !== JSON.stringify(wantStates)) {
-            // clear first: extendObject merges, so old options would stay
-            await this.port.extendObjectAsync(id, { common: { states: null } });
-            if (wantStates !== null) {
-                await this.port.extendObjectAsync(id, { common: { states: wantStates } });
-            }
         }
     }
 

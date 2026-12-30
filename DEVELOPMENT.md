@@ -84,6 +84,8 @@ A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/di
 
 `hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.
 
+`hass-vzug/adorawash-v6000` is converted from the Home Assistant integration's fixture (MIT, `test/fixtures/hass-vzug/LICENSE`): `idle` is recorded (no OptiDos), `optidos`, `optidos-hh112` and `optidos-standby` are made up for OptiDos before and from hh API 1.12. See its `README.md`.
+
 `hass-vzug/cooktop-v4000` is a hob made up from the hob data of the Home Assistant integration's tests (no recording exists): `default` (Zone `1` on with a pan, Zone `2` off) and `off`. See its `README.md`.
 
 `adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy.
