@@ -70,6 +70,11 @@
         "type": "household",
         "compact": true,
         "messagebox": true,
+        "supportedMessages": {
+            "custom": true,
+            "help": true,
+            "health": true
+        },
         "connectionType": "local",
         "dataSource": "poll",
         "adminUI": {
