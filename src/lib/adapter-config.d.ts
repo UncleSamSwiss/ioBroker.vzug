@@ -11,6 +11,8 @@ declare global {
             username?: string;
             /** Password for the login, encrypted by admin (`encryptedAttributes`); decrypt with `adapter.decrypt()` */
             password?: string;
+            /** Model and serial number, filled in by the network search (read-only column, not used otherwise) */
+            name?: string;
         }
 
         interface AdapterConfig {

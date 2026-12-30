@@ -37,6 +37,10 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/confirmed-write.ts`   | Sends a change and acks the Appliance's real value; Standby / V-ZUG-Home mode warning on a refusal (404)  |
 | `src/lib/firmware.ts`          | `firmware.*`: versions, update status, check/install commands, firmware poll interval                     |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
+| `src/lib/discovery.ts`         | Network search: UDP broadcast to port 2047 in each local IPv4 network, collects the answering addresses   |
+| `src/lib/appliance-search.ts`  | Message `searchAppliances` of the settings page: search, read model/serial, merge into the table          |
+
+`main.ts` answers messages in `onMessage()`/`answerMessage()`: one `case` per command, every message with a callback gets an answer (also unknown commands).
 
 ## Tests
 
@@ -61,6 +65,7 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
 - Accepted writes change later reads until the scenario changes: `setcmd<Name>` makes `getcmd<Name>` answer the value; `setProgram` with `{"zone":…}` sets `set` (and, except for `temp`, `act`) of those keys in that Zone's `getProgram` entry.
 - In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`, `fake.requireLogin(username, password)` (digest login from now on; `fake.rejectedLogins` counts the 401 answers).
+- The network search is tested with `test/lib/fake-udp-responder.ts`, a UDP socket on `127.0.0.1` that answers the search request like an Appliance (`responder.answer = undefined` for silence).
 
 The password column of the Appliance table is encrypted by admin (`encryptedAttributes` of the table, `appliances` is in `protectedNative`); `main.ts` decrypts it with `this.decrypt()` through `managerOptionsFromConfig()`. In the integration test, encrypt it with `harness.encryptValue()`.
 

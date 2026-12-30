@@ -10,5 +10,11 @@
     "Firmware": "Firmware",
     "Username": "Nombre de usuario",
     "Only if the appliance requires a login": "Solo si el electrodoméstico requiere inicio de sesión",
-    "Password": "Contraseña"
+    "Password": "Contraseña",
+    "Search the network": "Buscar en la red",
+    "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Encuentra los electrodomésticos V-ZUG en la red local y los añade a la tabla; después guarde la configuración",
+    "Found %s appliances, %s of them new in the table": "Se encontraron %s electrodomésticos, %s de ellos nuevos en la tabla",
+    "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Ningún electrodoméstico respondió. Compruebe que los electrodomésticos estén encendidos y en la misma red, o añádalos por su dirección IP.",
+    "Found appliance": "Electrodoméstico encontrado",
+    "Model and serial number, filled in by the search": "Modelo y número de serie, rellenados por la búsqueda"
 }
