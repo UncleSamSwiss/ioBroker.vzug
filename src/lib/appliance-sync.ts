@@ -48,6 +48,7 @@ const JOIN_MS = 5_000;
 
 /** Options of one Appliance sync: its connection (row of the Appliance table) and the polling. */
 export interface ApplianceSyncOptions {
+    /** The row of the Appliance table. */
     connection: ApplianceConnection;
     /** Poll intervals. */
     intervals: PollIntervals;
@@ -103,7 +104,7 @@ export class ApplianceSync {
     private programControl: ProgramControl | undefined;
     /** The Programs are read again on the next poll (at start and after the refresh button). */
     private programsOutdated = true;
-    /** The Zone that runs the Programs (the cooking chamber of an oven), and whether it runs one now. */
+    /** The Zone that runs the Programs (the first oven Zone, e.g. `cookingChamber1`), and whether it runs one now. */
     private programZone: { name: string; running: boolean } | undefined;
 
     /**
@@ -459,11 +460,11 @@ export class ApplianceSync {
             });
         }
         await this.zones?.update(programs);
-        // like the V-ZUG app, ovens get their Programs in the (first) cooking chamber
-        const chamber = zones.find(([zone, entry]) => zoneKind(zone, entry) === "oven");
-        this.programZone = chamber && {
-            name: chamber[0],
-            running: chamber[1].status === "active" || chamber[1].status === "timed",
+        // like the V-ZUG app, ovens get their Programs in the first oven Zone
+        const ovenZone = zones.find(([zone, entry]) => zoneKind(zone, entry) === "oven");
+        this.programZone = ovenZone && {
+            name: ovenZone[0],
+            running: ovenZone[1].status === "active" || ovenZone[1].status === "timed",
         };
     }
 

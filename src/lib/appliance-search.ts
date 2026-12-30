@@ -17,6 +17,7 @@ export interface SearchAnswer {
      * that were already in the table) or `searchNothingFound`.
      */
     result: "searchFound" | "searchFoundConfigured" | "searchNothingFound";
+    /** Values for the `%s` of the result text. */
     args?: string[];
 }
 
@@ -79,7 +80,13 @@ export function tableOf(message: unknown): ioBroker.ApplianceConfig[] {
     return rows.filter((row): row is ioBroker.ApplianceConfig => isRecord(row) && typeof row.host === "string");
 }
 
-/** Model and serial number, e.g. `AdoraWash V4000 (12345 678901)`; empty if the Appliance doesn't tell them. */
+/**
+ * Model and serial number, e.g. `AdoraWash V4000 (12345 678901)`; empty if the Appliance doesn't tell them.
+ *
+ * @param host - Address of the found Appliance
+ * @param timeoutMs - Time limit for reading it
+ * @param setTimer - The adapter's timers
+ */
 async function identify(host: string, timeoutMs: number, setTimer: SetTimer): Promise<string> {
     const client = new ApplianceClient({ host, timeoutMs, retryDelayMs: 0, setTimer });
     const timer = setTimer(() => client.close(), timeoutMs);
@@ -95,7 +102,12 @@ async function identify(host: string, timeoutMs: number, setTimer: SetTimer): Pr
     }
 }
 
-/** Compares a configured host (maybe with `http://` or a port) with a found address. */
+/**
+ * Compares a configured host (maybe with `http://` or a port) with a found address.
+ *
+ * @param configured - Host as in the table
+ * @param found - Address that answered the search
+ */
 function sameHost(configured: string, found: string): boolean {
     const normalize = (host: string): string =>
         host

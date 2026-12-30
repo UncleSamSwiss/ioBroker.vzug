@@ -159,6 +159,12 @@ export class ApplianceInfo {
     private ecoInfoValue: unknown;
     private readonly ecoStates = new Set<string>();
 
+    /**
+     * @param port - The adapter port
+     * @param client - Client of the Appliance
+     * @param deviceId - Device ID of the Appliance
+     * @param meta - What identifies the Appliance (its API versions decide which commands are read)
+     */
     public constructor(port: AdapterPort, client: ApplianceClient, deviceId: string, meta: ApplianceMeta) {
         this.port = port;
         this.client = client;

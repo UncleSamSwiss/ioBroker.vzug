@@ -144,6 +144,9 @@ export class ApplianceClient {
     private challenge: DigestChallenge | undefined;
     private nonceCount = 0;
 
+    /**
+     * @param options - Host, login, timeouts and timers
+     */
     public constructor(options: ApplianceClientOptions) {
         const host = options.host.trim().replace(/\/+$/, "");
         this.baseUrl = /^https?:\/\//i.test(host) ? host : `http://${host}`;

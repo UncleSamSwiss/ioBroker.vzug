@@ -1,7 +1,7 @@
 /**
- * Ovens and steamers: the cooking chamber (cavity and food probe temperatures, door, preheating, light), the
+ * Ovens and steamers: the oven Zone (cavity and food probe temperatures, door, preheating, light), the
  * kitchen timer and the warming drawer, each a Zone of its own (`zones.cookingChamber1`, `zones.countdown1`,
- * `zones.warmingDrawer1`). Values of the cooking chamber only show while a program runs.
+ * `zones.warmingDrawer1`). Values of the oven Zone only show while a program runs.
  */
 import { versionAtLeast } from "./api-version.ts";
 import type { ProgramEntry } from "./appliance-client.ts";
@@ -110,13 +110,13 @@ function text(name: ioBroker.Translated, value: unknown): DynamicState {
 }
 
 /**
- * The cooking chamber `zones.<zone>` of an oven or steamer.
+ * The oven Zone `zones.<zone>` (the Appliance calls it `cookingChamber<n>`) of an oven or steamer.
  *
  * @param zone - Zone name, e.g. `cookingChamber1`
  * @param entry - The Zone's entry
  * @param context - Zone context
  */
-const cookingChamber: ZoneHandler = (zone: string, entry: ProgramEntry, context: ZoneContext): DynamicChannel => {
+const ovenZone: ZoneHandler = (zone: string, entry: ProgramEntry, context: ZoneContext): DynamicChannel => {
     const door = field(entry, "doorStatus", "act");
     const probe = field(entry, "probeInserted", "act") ?? field(entry, "probeInserted", "set");
     const states: Record<string, DynamicState> = {
@@ -282,7 +282,7 @@ const warmingDrawer: ZoneHandler = (zone: string, entry: ProgramEntry, context: 
 
 /** Zone handlers of ovens and steamers (also the kitchen timer of fridges). */
 export const OVEN_ZONES: Partial<Record<"oven" | "timer" | "warmingDrawer", ZoneHandler>> = {
-    oven: cookingChamber,
+    oven: ovenZone,
     timer: kitchenTimer,
     warmingDrawer,
 };

@@ -31,9 +31,13 @@ export function adapterTimer(adapter: ioBroker.Adapter): SetTimer {
 export interface AdapterPort {
     /** `<adapter>.<instance>`, e.g. `vzug.0`. */
     readonly namespace: string;
+    /** The adapter's logger. */
     readonly log: ioBroker.Logger;
+    /** Creates the object unless it exists (never overwrites what the user changed). */
     setObjectNotExistsAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
+    /** Changes parts of an object (merges into it). */
     extendObjectAsync(id: string, obj: ioBroker.PartialObject): Promise<unknown>;
+    /** Reads an own object by its ID relative to the namespace. */
     getObjectAsync(id: string): Promise<ioBroker.Object | null | undefined>;
     /**
      * Returns the adapter's own objects whose ID matches the pattern, keyed by their full ID.
@@ -43,12 +47,15 @@ export interface AdapterPort {
     getObjectsAsync(pattern: string): Promise<Record<string, ioBroker.Object>>;
     /** Returns all device objects of the adapter instance. */
     getDeviceObjectsAsync(): Promise<ioBroker.Object[]>;
+    /** Deletes an own object, with `recursive` also everything below it. */
     delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
+    /** Reads an own state. */
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     /** Writes the state, also when the value didn't change (use it to confirm commands). */
     setStateAsync(id: string, state: ioBroker.SettableState): Promise<unknown>;
     /** Writes the state only when the value changed (use it for polled values). */
     setStateChangedAsync(id: string, state: ioBroker.SettableState): Promise<unknown>;
+    /** Subscribes to changes of own states matching the pattern. */
     subscribeStatesAsync(pattern: string): Promise<unknown>;
     /** Runs a callback once after a delay, with the adapter's own timers. */
     setTimer: SetTimer;

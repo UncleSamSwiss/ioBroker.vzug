@@ -36,7 +36,7 @@ export interface ProgramControlOptions {
     isRunning: () => boolean;
     /** Reads the Appliance's status now, e.g. after a command. */
     refresh: () => Promise<void>;
-    /** The Zone that runs the Programs (the cooking chamber of an oven); undefined: no Zone. */
+    /** The Zone that runs the Programs (the first oven Zone); undefined: no Zone. */
     programZone?: () => string | undefined;
 }
 
@@ -361,7 +361,7 @@ export class ProgramControl {
     }
 
     /**
-     * Adds the Zone that runs the Programs (the cooking chamber of an oven) to a `setProgram` command, like the
+     * Adds the Zone that runs the Programs (the first oven Zone) to a `setProgram` command, like the
      * V-ZUG app; commands of Appliances without such a Zone stay as they are.
      *
      * @param command - The `setProgram` object

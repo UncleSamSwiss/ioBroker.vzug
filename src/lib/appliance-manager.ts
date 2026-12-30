@@ -31,6 +31,10 @@ export class ApplianceManager {
     private readonly diagnosticsClients = new Set<ApplianceClient>();
     private connected: boolean | undefined;
 
+    /**
+     * @param port - The adapter port
+     * @param options - Appliances and intervals
+     */
     public constructor(port: AdapterPort, options: ManagerOptions) {
         this.port = port;
         this.options = options;

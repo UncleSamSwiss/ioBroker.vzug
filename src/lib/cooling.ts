@@ -235,6 +235,7 @@ export class CoolingExtension implements ZoneExtension {
         this.ecoInfo = ecoInfo;
     }
 
+    /** Finds the modes the Appliance answers and whether it reports door openings. */
     public async setup(): Promise<void> {
         for (const mode of ALL_MODES) {
             const raw = await this.optional(this.client.commandText("hh", `getcmd${mode}`, { attempts: 1 }));
@@ -247,6 +248,7 @@ export class CoolingExtension implements ZoneExtension {
         this.hasDoors = this.doors.size > 0;
     }
 
+    /** Reads the modes and takes the door openings from the Eco info of this poll. */
     public async read(): Promise<void> {
         for (const mode of this.modes) {
             const raw = await this.optional(this.client.commandText("hh", `getcmd${mode}`));
@@ -262,11 +264,18 @@ export class CoolingExtension implements ZoneExtension {
         }
     }
 
+    /** The temperature unit (`°C` or `°F`) from the mode TemperatureUnit, if the Appliance has it. */
     public temperatureUnit(): string | undefined {
         const unit = this.modeValues.get("TemperatureUnit");
         return unit === undefined ? undefined : unit.includes("F") ? "°F" : "°C";
     }
 
+    /**
+     * The channels of the functions (PartyCooling, modes) and the door openings.
+     *
+     * @param zones - The Zones
+     * @param context - Zone context
+     */
     public channels(zones: Map<string, ProgramEntry>, context: ZoneContext): Map<string, DynamicChannel> {
         const channels = new Map<string, DynamicChannel>();
         const states: Record<string, DynamicState> = {};
