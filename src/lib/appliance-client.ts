@@ -4,8 +4,8 @@
  * Requests are `GET /<component>?command=<name>[&value=<url-encoded value>]`. The `ai` component is the network
  * interface (device status, firmware, updates, cloud, push notifications), the `hh` component the household
  * appliance (device info, User settings, programs, Eco info, V-ZUG-Home mode). Requests to one Appliance run one
- * after the other (concurrent requests make Appliances answer `400.03` more often), and each failed request is
- * retried once. With a username, requests use HTTP digest authentication.
+ * after the other (concurrent requests make Appliances answer `400.03` more often), and each failed read is
+ * retried once (writes are sent once). With a username, requests use HTTP digest authentication.
  */
 import { randomBytes } from "node:crypto";
 import { digestAuthorization, parseDigestChallenge, type DigestChallenge } from "./digest-auth.ts";
@@ -117,7 +117,7 @@ export interface ApplianceClientOptions {
 export interface CommandOptions {
     /** The `value` parameter; objects are sent as compact JSON. */
     value?: string | Record<string, unknown>;
-    /** Number of attempts (default 2 = one retry). */
+    /** Number of attempts (default: 2 = one retry for reads, 1 for writes). */
     attempts?: number;
 }
 
@@ -277,7 +277,8 @@ export class ApplianceClient {
     }
 
     private async send(component: Component, command: string, options: CommandOptions, json: boolean): Promise<string> {
-        const attempts = Math.max(1, options.attempts ?? 2);
+        // a write the Appliance refuses must reach it only once: only reads are retried
+        const attempts = Math.max(1, options.attempts ?? (isWriteCommand(command) ? 1 : 2));
         let lastError: ApplianceError | undefined;
         for (let attempt = 1; attempt <= attempts; attempt++) {
             if (attempt > 1 && this.retryDelayMs > 0) {
@@ -417,6 +418,16 @@ function parseErrorCode(body: string): number | undefined {
         // not JSON: handled by the caller
     }
     return undefined;
+}
+
+/**
+ * Whether a command changes something on the Appliance: `set*` (User settings, `setProgram`, `setcmd*`), `do*`
+ * (actions, `doAIUpdate`, `doHHGUpdate`) and `checkUpdate`.
+ *
+ * @param command - The command name
+ */
+export function isWriteCommand(command: string): boolean {
+    return /^(set|do)./.test(command) || command === "checkUpdate";
 }
 
 function toApplianceError(e: unknown, command: string): ApplianceError {
