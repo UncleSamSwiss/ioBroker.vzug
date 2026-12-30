@@ -1,0 +1,281 @@
+/**
+ * A fake V-ZUG Appliance for tests: a `node:http` server that answers `/ai` and `/hh` requests
+ * from a fixture folder. See DEVELOPMENT.md for the fixture layout.
+ *
+ * This file must only import Node.js built-ins: the integration test loads it with plain Node.js.
+ */
+import { readFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+
+/** One request the fake received. */
+export interface FakeRequest {
+    component: string;
+    command: string;
+    value: string | undefined;
+}
+
+/** How the fake answers write commands (`set*`, `do*`, `checkUpdate`) without their own fixture file. */
+export type WritePolicy = "accept" | "refuse";
+
+/** Contents of an optional `scenario.json` in a scenario folder. */
+interface ScenarioConfig {
+    /** Scenario folder to take every answer from that this folder doesn't have. */
+    extends?: string;
+    /** `accept` (default): HTTP 200 with an empty body. `refuse`: HTTP 404 `{"error":{"code":404}}` (Standby). */
+    writes?: WritePolicy;
+    /** Every read fails once with `{"error":{"code":400.03}}` before it succeeds, alternating. */
+    flaky?: boolean;
+}
+
+interface ResolvedScenario {
+    folders: string[];
+    writes: WritePolicy;
+    flaky: boolean;
+}
+
+interface Failure {
+    component: string;
+    command: string;
+    status: number;
+    body: string;
+    times: number;
+}
+
+const ERROR_404 = '{"error":{"code":404}}';
+const ERROR_400_03 = '{"error":{"code":400.03}}';
+
+/**
+ * Returns the fixture file name of a request: `<component>_<command>[_<value with every
+ * character except A-Z, a-z, 0-9 replaced by _>_].json`.
+ *
+ * @param component - `ai` or `hh`
+ * @param command - The command, e.g. `getDeviceStatus`
+ * @param value - The value parameter, if any
+ */
+export function fixtureFileName(component: string, command: string, value?: string): string {
+    const suffix = value === undefined ? "" : `_${value.replace(/[^A-Za-z0-9]/g, "_")}_`;
+    return `${component}_${command}${suffix}.json`;
+}
+
+function isWriteCommand(command: string): boolean {
+    return /^(set|do)[A-Z]/.test(command) || command === "checkUpdate";
+}
+
+/** Fake V-ZUG Appliance. */
+export class FakeAppliance {
+    /** All requests, in the order they arrived. */
+    public readonly requests: FakeRequest[] = [];
+    /** All write requests, in the order they arrived. */
+    public readonly writes: FakeRequest[] = [];
+    /** The highest number of requests that were handled at the same time. */
+    public maxConcurrentRequests = 0;
+    /** Delay before every answer, in milliseconds. */
+    public delayMs = 0;
+
+    private readonly fixtureDir: string;
+    private scenario: string;
+    private server: Server | undefined;
+    private portNumber = 0;
+    private concurrent = 0;
+    private failures: Failure[] = [];
+    private readonly flakyFailed = new Set<string>();
+
+    /**
+     * @param fixtureDir - Absolute path of the Appliance's fixture folder (holds one folder per scenario)
+     * @param scenario - Name of the scenario folder to start with
+     */
+    public constructor(fixtureDir: string, scenario: string) {
+        this.fixtureDir = fixtureDir;
+        this.scenario = scenario;
+    }
+
+    /** `host:port` to put into the adapter config. */
+    public get host(): string {
+        return `127.0.0.1:${this.portNumber}`;
+    }
+
+    /** Starts listening on a random port of 127.0.0.1 (or the port of an earlier start). */
+    public async start(): Promise<void> {
+        if (this.server) {
+            return;
+        }
+        const server = createServer((req, res) => void this.handle(req, res));
+        await new Promise<void>((resolve, reject) => {
+            server.once("error", reject);
+            server.listen(this.portNumber, "127.0.0.1", () => resolve());
+        });
+        this.portNumber = (server.address() as AddressInfo).port;
+        this.server = server;
+    }
+
+    /** Stops the server: the Appliance becomes unreachable. Call `start()` to bring it back on the same port. */
+    public async stop(): Promise<void> {
+        const server = this.server;
+        if (!server) {
+            return;
+        }
+        this.server = undefined;
+        server.closeAllConnections();
+        await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+
+    /**
+     * Switches to another scenario folder.
+     *
+     * @param scenario - Name of the scenario folder
+     */
+    public setScenario(scenario: string): void {
+        this.scenario = scenario;
+        this.flakyFailed.clear();
+    }
+
+    /**
+     * Lets the next request(s) of a command fail.
+     *
+     * @param component - `ai` or `hh`
+     * @param command - The command
+     * @param options - Answer and how often (default: HTTP 400 `{"error":{"code":400.03}}`, once)
+     * @param options.status - HTTP status of the failing answer
+     * @param options.body - Body of the failing answer
+     * @param options.times - Number of requests that fail
+     */
+    public failNext(
+        component: string,
+        command: string,
+        options: { status?: number; body?: string; times?: number } = {},
+    ): void {
+        this.failures.push({
+            component,
+            command,
+            status: options.status ?? 400,
+            body: options.body ?? ERROR_400_03,
+            times: options.times ?? 1,
+        });
+    }
+
+    /** Forgets all recorded requests and writes. */
+    public clearRequests(): void {
+        this.requests.length = 0;
+        this.writes.length = 0;
+        this.maxConcurrentRequests = 0;
+    }
+
+    private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+        this.concurrent++;
+        this.maxConcurrentRequests = Math.max(this.maxConcurrentRequests, this.concurrent);
+        try {
+            const answer = await this.answer(req);
+            if (this.delayMs > 0) {
+                await new Promise(resolve => setTimeout(resolve, this.delayMs));
+            }
+            res.writeHead(answer.status, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(answer.body);
+        } catch (e) {
+            res.writeHead(500);
+            res.end(String(e));
+        } finally {
+            this.concurrent--;
+        }
+    }
+
+    private async answer(req: IncomingMessage): Promise<{ status: number; body: string }> {
+        const url = new URL(req.url ?? "/", "http://fake");
+        const component = url.pathname.replace(/^\/+/, "");
+        const command = url.searchParams.get("command") ?? "";
+        const value = url.searchParams.get("value") ?? undefined;
+        const request: FakeRequest = { component, command, value };
+        this.requests.push(request);
+        if ((component !== "ai" && component !== "hh") || !command) {
+            return { status: 400, body: '{"error":{"code":400.07,"message":"Parameter command missing."}}' };
+        }
+
+        const failure = this.failures.find(f => f.component === component && f.command === command);
+        if (failure) {
+            failure.times--;
+            if (failure.times <= 0) {
+                this.failures = this.failures.filter(f => f !== failure);
+            }
+            return { status: failure.status, body: failure.body };
+        }
+
+        const scenario = await this.resolveScenario(this.scenario);
+        const fileName = fixtureFileName(component, command, value);
+        const write = isWriteCommand(command);
+        if (write) {
+            this.writes.push(request);
+        } else if (scenario.flaky) {
+            if (!this.flakyFailed.delete(fileName)) {
+                this.flakyFailed.add(fileName);
+                return { status: 400, body: ERROR_400_03 };
+            }
+        }
+
+        const body = await this.readFixture(scenario.folders, fileName);
+        if (body !== undefined) {
+            return { status: statusOf(body), body };
+        }
+        if (write) {
+            return scenario.writes === "refuse" ? { status: 404, body: ERROR_404 } : { status: 200, body: "" };
+        }
+        return { status: 404, body: ERROR_404 };
+    }
+
+    private async resolveScenario(name: string): Promise<ResolvedScenario> {
+        const folders: string[] = [];
+        let writes: WritePolicy | undefined;
+        let flaky: boolean | undefined;
+        let current: string | undefined = name;
+        while (current !== undefined) {
+            if (folders.includes(current)) {
+                throw new Error(`Scenario ${name} extends itself`);
+            }
+            folders.push(current);
+            const config = await this.readScenarioConfig(current);
+            writes ??= config.writes;
+            flaky ??= config.flaky;
+            current = config.extends;
+        }
+        return { folders, writes: writes ?? "accept", flaky: flaky ?? false };
+    }
+
+    private async readScenarioConfig(scenario: string): Promise<ScenarioConfig> {
+        try {
+            return JSON.parse(
+                await readFile(join(this.fixtureDir, scenario, "scenario.json"), "utf8"),
+            ) as ScenarioConfig;
+        } catch (e) {
+            if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+                return {};
+            }
+            throw e;
+        }
+    }
+
+    private async readFixture(folders: string[], fileName: string): Promise<string | undefined> {
+        for (const folder of folders) {
+            try {
+                return await readFile(join(this.fixtureDir, folder, fileName), "utf8");
+            } catch (e) {
+                if ((e as NodeJS.ErrnoException).code !== "ENOENT") {
+                    throw e;
+                }
+            }
+        }
+        return undefined;
+    }
+}
+
+/**
+ * HTTP status the real Appliances send with a body: 404 for `{"error":{"code":404}}`, 400 for other errors.
+ *
+ * @param body - Answer body
+ */
+function statusOf(body: string): number {
+    const match = /^\s*\{\s*"error"\s*:\s*\{\s*"code"\s*:\s*([0-9.]+)/.exec(body);
+    if (!match) {
+        return 200;
+    }
+    return Number(match[1]) === 404 ? 404 : 400;
+}
