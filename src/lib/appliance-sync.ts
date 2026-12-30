@@ -26,6 +26,11 @@ export interface ApplianceSyncOptions {
     retryDelayMs?: number;
     /** Timeout of one request (default 10 s). */
     timeoutMs?: number;
+    /**
+     * Device ID of an existing device that belongs to this host, from an earlier run. Until the Appliance
+     * answers, its `info.reachable` and refresh button are handled through this device.
+     */
+    knownDeviceId?: string;
     /** Called whenever the reachability changes (also on the first poll). */
     onReachableChange?: (reachable: boolean) => void;
 }
@@ -72,6 +77,11 @@ export class ApplianceSync {
         return this.meta ? deviceIdOf(this.meta.serial) : undefined;
     }
 
+    /** Device ID of the Appliance, or of the device known from an earlier run until the Appliance answers. */
+    private get currentDeviceId(): string | undefined {
+        return this.deviceId ?? this.options.knownDeviceId;
+    }
+
     /** Whether the last poll reached the Appliance. */
     public get reachable(): boolean {
         return this.reachableValue === true;
@@ -103,7 +113,7 @@ export class ApplianceSync {
      * @returns whether the state belongs to this Appliance
      */
     public async handleStateChange(id: string, state: ioBroker.State | null | undefined): Promise<boolean> {
-        const deviceId = this.deviceId;
+        const deviceId = this.currentDeviceId;
         if (!deviceId || !id.startsWith(`${this.port.namespace}.${deviceId}.`)) {
             return false;
         }
@@ -196,8 +206,9 @@ export class ApplianceSync {
     private async setReachable(reachable: boolean, reason = ""): Promise<void> {
         const changed = this.reachableValue !== reachable;
         this.reachableValue = reachable;
-        if (this.deviceId) {
-            await this.port.setStateChangedAsync(`${this.deviceId}.info.reachable`, { val: reachable, ack: true });
+        const deviceId = this.currentDeviceId;
+        if (deviceId) {
+            await this.port.setStateChangedAsync(`${deviceId}.info.reachable`, { val: reachable, ack: true });
         }
         if (reachable) {
             if (changed) {
