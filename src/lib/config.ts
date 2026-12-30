@@ -42,7 +42,9 @@ export function managerOptionsFromConfig(
             runningMs: intervalMs(config, "intervalRunning"),
             idleMs: intervalMs(config, "intervalIdle"),
             unreachableMs: intervalMs(config, "intervalUnreachable"),
+            firmwareMs: intervalMs(config, "intervalFirmware"),
         },
+        settingsMs: intervalMs(config, "intervalSettings"),
     };
 }
 

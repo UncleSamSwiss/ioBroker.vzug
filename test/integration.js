@@ -50,6 +50,35 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(waterTotal?.val, 3880.4);
                 const waterTotalObject = await harness.objects.getObjectAsync("vzug.0.12345_678901.eco.waterTotal");
                 assert.equal(waterTotalObject?.common.unit, "l");
+
+                const firmware = await harness.states.getStateAsync("vzug.0.12345_678901.firmware.aiVersion");
+                assert.equal(firmware?.val, "1052633-R20");
+            });
+
+            it("shows the User settings", async () => {
+                const setting = await harness.objects.getObjectAsync(
+                    "vzug.0.12345_678901.settings.settings.spinningXat",
+                );
+                assert.equal(setting?.common.name, "Schleudern");
+                assert.equal(setting?.common.write, true);
+                const state = await harness.states.getStateAsync("vzug.0.12345_678901.settings.settings.spinningXat");
+                assert.equal(state?.val, "1600");
+                assert.equal(state?.ack, true);
+            });
+
+            it("answers the network search of the settings page", async function () {
+                this.timeout(30_000);
+                // the adapter still runs from the test above; the search goes into the real networks of this host
+                const start = Date.now();
+                const answer = await new Promise(resolve =>
+                    harness.sendTo("vzug.0", "searchAppliances", { appliances: [{ host: fake.host }] }, resolve),
+                );
+
+                assert.ok(Date.now() - start < 15_000, "the search answers within its time limit");
+                assert.ok(
+                    ["searchFound", "searchNothingFound"].includes(answer.result),
+                    `unexpected answer ${JSON.stringify(answer)}`,
+                );
             });
         });
 

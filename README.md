@@ -29,6 +29,12 @@ One instance handles any number of appliances; each one is polled on its own, so
 
 If the appliance requires a login, also enter its **username** and **password**; leave both empty otherwise. The adapter logs in with HTTP digest authentication, and the password is stored encrypted. If the appliance rejects the login, the adapter logs an error once ("check username and password") and shows the appliance as not reachable until the login works. Logging in has been built from the Home Assistant V-ZUG integration and not yet tested with a real appliance that requires a login: if you own one, please report whether it works in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
 
+#### Network search
+
+Instead of typing the addresses, click **Search the network**. The adapter sends the V-ZUG search request (a UDP broadcast to port 2047) into every local IPv4 network of the ioBroker host and collects the answers for 3 seconds. Every appliance that answers is added to the table with its IP address; the column **Found appliance** shows its model and serial number (empty if the appliance requires a login). Appliances that are already in the table are not added twice, they only get the column filled in. A message tells you how many appliances were found and how many of them are new. Save the settings to keep the new rows, and enter the login where an appliance needs one.
+
+The search only finds appliances in the same network as the ioBroker host (broadcasts don't pass routers, and in Docker only with host networking). If nothing is found, add the appliances by IP address. The search request is taken from the Home Assistant V-ZUG integration; if it doesn't find your appliance, please report it in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
+
 ### Polling intervals
 
 | Setting         | Default    | Minimum    | Used when                                 |
@@ -36,8 +42,8 @@ If the appliance requires a login, also enter its **username** and **password**;
 | Program running | 30 seconds | 10 seconds | a program is running or finished          |
 | Idle            | 60 seconds | 10 seconds | no program is running                     |
 | Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
-| User settings   | 60 minutes | 5 minutes  | reading the user settings (coming soon)   |
-| Firmware        | 6 hours    | 1 hour     | checking the firmware (coming soon)       |
+| User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
+| Firmware        | 6 hours    | 1 hour     | checking the firmware and its updates     |
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
 
@@ -81,13 +87,96 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 The `eco.*` states are created for the values the appliance reports (a dishwasher or oven may report only energy). The appliance updates its totals when a program ends; the adapter writes them whenever they change, so you can chart them with a history adapter. An answer with only zeros, which some appliances send now and then, is ignored.
 
+### User settings
+
+Every setting of the appliance's own settings menu is a state below `settings.<category>.<command>`, for example `settings.settings.spinningXat`. The IDs are the appliance's raw keys, so they never change; the names and options are in the appliance's display language.
+
+| Setting type on the appliance | State                                          |
+| ----------------------------- | ---------------------------------------------- |
+| On/off                        | `boolean` switch                               |
+| Choice                        | `string` dropdown with the appliance's options |
+| Range                         | `number` with the appliance's min and max      |
+| Status text                   | read-only `string`                             |
+| Action (e.g. "clear")         | button that sends the action to the appliance  |
+
+A change you make is sent to the appliance and then confirmed with the value the appliance really has. If the appliance refuses the change, because it is in standby (display off) or its V-ZUG-Home mode doesn't allow control, the adapter logs a warning ("switch the appliance on and try again") and sets the state back to the appliance's value. The change is not queued: make it again once the appliance is on.
+
+The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
+
+### Firmware
+
+| State                           | Type    | Description                                                                |
+| ------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `firmware.aiVersion`            | string  | Installed firmware of the network module (AI)                              |
+| `firmware.hhgVersion`           | string  | Installed firmware of the appliance itself (HHG)                           |
+| `firmware.updateAvailable`      | boolean | Whether a firmware update is available for any component                   |
+| `firmware.aiUpdateAvailable`    | boolean | Whether an update of the network module is available                       |
+| `firmware.hhgUpdateAvailable`   | boolean | Whether an update of the appliance is available                            |
+| `firmware.updatePossible`       | boolean | Whether the update can be installed now (only while the appliance is idle) |
+| `firmware.updateRunning`        | boolean | Whether an update is being downloaded or installed                         |
+| `firmware.updateStatus`         | string  | Update status as the appliance reports it, e.g. `idle`                     |
+| `firmware.downloadProgress`     | number  | Download progress of the update in %                                       |
+| `firmware.installationProgress` | number  | Installation progress of the update in %                                   |
+| `firmware.check`                | button  | Asks the appliance to check for updates now                                |
+| `firmware.install`              | button  | Installs the available updates                                             |
+
+`firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again.
+
+### Fridges and wine coolers
+
+Each zone of a fridge (e.g. `fridge1`, `freezer1`) is a channel `zones.<zone>` with the zone's name as the appliance reports it:
+
+| State                                    | Type    | Description                                                                     |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `zones.<zone>.temperature`               | number  | Actual temperature (°C or °F, as shown on the appliance)                        |
+| `zones.<zone>.targetTemperature`         | number  | Target temperature, writable within the range the appliance allows              |
+| `zones.<zone>.doorOpen`                  | boolean | Whether the zone's door is open                                                 |
+| `zones.<zone>.superCool` / `superFreeze` | boolean | Switches SuperCool (fridge) or SuperFreeze (freezer) on or off                  |
+| `zones.<zone>.superCoolDuration` / …     | number  | How long SuperCool/SuperFreeze runs when you switch it on (hours, default 12 h) |
+| `zones.<zone>.superCoolRemaining` / …    | number  | Minutes left while it runs, otherwise 0                                         |
+
+The functions of the whole appliance are in `functions.*` (only those the appliance has):
+
+| State                                                                     | Type    | Description                                |
+| ------------------------------------------------------------------------- | ------- | ------------------------------------------ |
+| `functions.partyCooling`, `partyCoolingDuration`, `partyCoolingRemaining` | mixed   | PartyCooling, like SuperCool               |
+| `functions.holidayMode`                                                   | boolean | Holiday mode                               |
+| `functions.silentPlus`                                                    | boolean | Silent+                                    |
+| `functions.monoFridge`                                                    | boolean | Mono fridge mode                           |
+| `functions.temperatureUnit`                                               | string  | `°C` or `°F` on the appliance's display    |
+| `functions.illumination`                                                  | number  | Wine coolers: interior light, 0 (off) to 5 |
+| `functions.sabbath`                                                       | boolean | Sabbath mode (read-only)                   |
+
+`doors.<door>.*` show for each door how often it was opened (`openingsToday`, `openingsSevenDays`, `openingsThirtyDays`, the last two as daily averages) and how long it was open in seconds (`openToday`, `openSevenDays`, `openThirtyDays`).
+
+A change is sent to the appliance, then the state is confirmed with the value the appliance reports afterwards. If the appliance refuses the change (for example in standby), the adapter logs a warning and the state goes back to the real value.
 
 
-### Support status
 
-The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
+### Programs
 
-Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
+Dishwashers, ovens, steamers and other appliances that accept programs over the network get a `program` channel. Washers, dryers and hobs don't: they refuse program selection over the network.
+
+| State                           | Type    | Description                                                                                                         |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `program.<id>`                  | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language        |
+| `program.<id>.<parameter>`      | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
+| `program.<id>.send`             | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
+| `program.<id>.reset`            | button  | Sets the draft parameters back to the appliance's defaults                                                          |
+| `program.stop`                  | button  | Ends the running program or clears the selected program                                                             |
+| `program.command`               | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
+| `status.selectedProgram`        | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
+
+The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0. After **send**, the appliance waits for you to start the program at the appliance.
+
+Program names come from the program table of the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug) (MIT License, Copyright (c) 2023 Simon Berger), translated into all ioBroker languages. Programs the table doesn't know are named by the appliance or "Program `<id>`".
+
+## Support status
+
+- The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
+- Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
+- Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
+- Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
 
 ## Changelog
 
@@ -103,6 +192,10 @@ Program control (dishwashers) is built from a recording of a real AdoraDish V400
 - (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
 - (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
+- (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number
+- (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
+- (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
+- (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
 - (UncleSamSwiss) Dishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program
 
 ## License

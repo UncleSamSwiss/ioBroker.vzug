@@ -10,5 +10,11 @@
     "Firmware": "Firmware",
     "Username": "Gebruikersnaam",
     "Only if the appliance requires a login": "Alleen als het apparaat een aanmelding vereist",
-    "Password": "Wachtwoord"
+    "Password": "Wachtwoord",
+    "Search the network": "Netwerk doorzoeken",
+    "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Vindt V-ZUG-apparaten in het lokale netwerk en voegt ze toe aan de tabel; sla daarna de instellingen op",
+    "Found %s appliances, %s of them new in the table": "%s apparaten gevonden, waarvan %s nieuw in de tabel",
+    "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Geen apparaat heeft geantwoord. Controleer of de apparaten zijn ingeschakeld en in hetzelfde netwerk zitten, of voeg ze toe via hun IP-adres.",
+    "Found appliance": "Gevonden apparaat",
+    "Model and serial number, filled in by the search": "Model en serienummer, ingevuld door de zoekopdracht"
 }

@@ -59,6 +59,7 @@
         "mode": "daemon",
         "type": "household",
         "compact": true,
+        "messagebox": true,
         "connectionType": "local",
         "dataSource": "poll",
         "adminUI": {

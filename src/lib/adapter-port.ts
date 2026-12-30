@@ -17,6 +17,12 @@ export interface AdapterPort {
     setObjectNotExistsAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
     extendObjectAsync(id: string, obj: ioBroker.PartialObject): Promise<unknown>;
     getObjectAsync(id: string): Promise<ioBroker.Object | null | undefined>;
+    /**
+     * Returns the adapter's own objects whose ID matches the pattern, keyed by their full ID.
+     *
+     * @param pattern - Pattern relative to the namespace, e.g. `12345_678901.settings.*`
+     */
+    getObjectsAsync(pattern: string): Promise<Record<string, ioBroker.Object>>;
     /** Returns all device objects of the adapter instance. */
     getDeviceObjectsAsync(): Promise<ioBroker.Object[]>;
     delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
@@ -47,6 +53,12 @@ export function createAdapterPort(adapter: ioBroker.Adapter): AdapterPort {
         setObjectNotExistsAsync: (id, obj) => adapter.setObjectNotExistsAsync(id, obj),
         extendObjectAsync: (id, obj) => adapter.extendObjectAsync(id, obj),
         getObjectAsync: id => adapter.getObjectAsync(id),
+        getObjectsAsync: async pattern => {
+            const objects = await adapter.getForeignObjectsAsync(`${adapter.namespace}.${pattern}`);
+            return Object.fromEntries(
+                Object.entries(objects ?? {}).filter((entry): entry is [string, ioBroker.Object] => !!entry[1]),
+            );
+        },
         getDeviceObjectsAsync: async () =>
             Object.values(await adapter.getForeignObjectsAsync(`${adapter.namespace}.*`, "device")),
         delObjectAsync: (id, options) => adapter.delObjectAsync(id, options),

@@ -12,6 +12,27 @@
             "lg": 12,
             "xl": 12
         },
+        "searchAppliances": {
+            "type": "sendTo",
+            "command": "searchAppliances",
+            "jsonData": "{\"appliances\": ${JSON.stringify(data.appliances || [])}}",
+            "useNative": true,
+            "label": "Search the network",
+            "help": "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards",
+            "icon": "search",
+            "variant": "outlined",
+            "showProcess": true,
+            "timeout": 30000,
+            "result": {
+                "searchFound": "Found %s appliances, %s of them new in the table",
+                "searchNothingFound": "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address."
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
         "appliances": {
             "type": "table",
             "label": "Appliances",
@@ -30,7 +51,16 @@
                     "title": "IP address or host name",
                     "help": "Optionally with a port, e.g. 192.168.1.20:8080",
                     "default": "",
-                    "width": "40%"
+                    "width": "30%"
+                },
+                {
+                    "type": "text",
+                    "attr": "name",
+                    "title": "Found appliance",
+                    "help": "Model and serial number, filled in by the search",
+                    "readOnly": true,
+                    "default": "",
+                    "width": "25%"
                 },
                 {
                     "type": "text",
@@ -38,14 +68,14 @@
                     "title": "Username",
                     "help": "Only if the appliance requires a login",
                     "default": "",
-                    "width": "30%"
+                    "width": "20%"
                 },
                 {
                     "type": "password",
                     "attr": "password",
                     "title": "Password",
                     "default": "",
-                    "width": "30%"
+                    "width": "25%"
                 }
             ]
         },

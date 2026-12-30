@@ -5,6 +5,7 @@
 import * as utils from "@iobroker/adapter-core";
 import { createAdapterPort } from "./lib/adapter-port.ts";
 import { ApplianceManager } from "./lib/appliance-manager.ts";
+import { searchAppliances, tableOf } from "./lib/appliance-search.ts";
 import { managerOptionsFromConfig } from "./lib/config.ts";
 
 class Vzug extends utils.Adapter {
@@ -17,6 +18,7 @@ class Vzug extends utils.Adapter {
         });
         this.on("ready", this.onReady.bind(this));
         this.on("stateChange", this.onStateChange.bind(this));
+        this.on("message", this.onMessage.bind(this));
         this.on("unload", this.onUnload.bind(this));
     }
 
@@ -63,6 +65,32 @@ class Vzug extends utils.Adapter {
         this.manager?.handleStateChange(id, state).catch((e: unknown) => {
             this.log.error(`Handling the change of ${id} failed: ${String(e)}`);
         });
+    }
+
+    /**
+     * Is called when a message arrives (from the settings page or a script); answers every message with a callback.
+     *
+     * @param obj - The message
+     */
+    private onMessage(obj: ioBroker.Message): void {
+        if (!obj.callback) {
+            return;
+        }
+        this.answerMessage(obj)
+            .catch((e: unknown) => ({ error: String(e) }))
+            .then(answer => this.sendTo(obj.from, obj.command, answer, obj.callback))
+            .catch((e: unknown) => {
+                this.log.error(`Answering the message ${obj.command} failed: ${String(e)}`);
+            });
+    }
+
+    private async answerMessage(obj: ioBroker.Message): Promise<ioBroker.MessagePayload> {
+        switch (obj.command) {
+            case "searchAppliances":
+                return { ...(await searchAppliances(tableOf(obj.message))) };
+            default:
+                return { error: `Unknown command: ${obj.command}` };
+        }
     }
 }
 

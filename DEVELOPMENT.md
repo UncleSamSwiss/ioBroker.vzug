@@ -27,14 +27,25 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                          |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
+| `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm          |
+| `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
+| `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
+| `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
 | `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)        |
 | `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                     |
+| `src/lib/user-settings.ts`     | User settings tree `settings.<category>.<command>`: read, create/update/delete objects, send changes      |
+| `src/lib/confirmed-write.ts`   | Sends a change and acks the Appliance's real value; Standby / V-ZUG-Home mode warning on a refusal (404)  |
+| `src/lib/firmware.ts`          | `firmware.*`: versions, update status, check/install commands, firmware poll interval                     |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
+| `src/lib/discovery.ts`         | Network search: UDP broadcast to port 2047 in each local IPv4 network, collects the answering addresses   |
+| `src/lib/appliance-search.ts`  | Message `searchAppliances` of the settings page: search, read model/serial, merge into the table          |
 | `src/lib/program-control.ts`   | Program folders, Program drafts, send/reset/stop and the JSON command (types in `PROGRAM_APPLIANCE_TYPES`)|
 | `src/lib/program-drafts.ts`    | Pure: draft parameters from `getProgram {"id":N}`, valid values, `setProgram` requests by hh API version  |
 | `src/lib/program-names.ts`     | Program ID → name (table, else reported name, else "Program <id>")                                        |
 | `src/lib/program-table.ts`     | Generated program table of hass-vzug (MIT notice inside), names in all 11 languages                       |
 | `src/lib/program-texts.ts`     | Translated names of the program objects and known draft parameters                                        |
+
+`main.ts` answers messages in `onMessage()`/`answerMessage()`: one `case` per command, every message with a callback gets an answer (also unknown commands).
 
 ## Tests
 
@@ -55,15 +66,19 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 - A body `{"error":{"code":404}}` is answered with HTTP 404, other `{"error":…}` bodies with HTTP 400, everything else with 200. A missing file is answered with 404 `{"error":{"code":404}}`, like an unknown command.
 - `scenario.json`:
     - `"extends": "<scenario>"`: answers that the folder doesn't have come from that scenario (chains are allowed). A scenario folder therefore only holds the files that differ.
-    - `"writes": "accept" | "refuse"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby). A write with its own fixture file gets that file.
+    - `"writes": "accept" | "refuse" | "ignore"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby), `ignore` with 200 but without changing anything. A write with its own fixture file gets that file. After an accepted `set<command>` with a value, `getCommand <command>` reports that value (like a changed User setting).
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
+- Accepted writes change later reads until the scenario changes: `setcmd<Name>` makes `getcmd<Name>` answer the value; `setProgram` with `{"zone":…}` sets `set` (and, except for `temp`, `act`) of those keys in that Zone's `getProgram` entry.
 - In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`, `fake.requireLogin(username, password)` (digest login from now on; `fake.rejectedLogins` counts the 401 answers).
+- The network search is tested with `test/lib/fake-udp-responder.ts`, a UDP socket on `127.0.0.1` that answers the search request like an Appliance (`responder.answer = undefined` for silence).
 
 The password column of the Appliance table is encrypted by admin (`encryptedAttributes` of the table, `appliances` is in `protectedNative`); `main.ts` decrypts it with `this.decrypt()` through `managerOptionsFromConfig()`. In the integration test, encrypt it with `harness.encryptValue()`.
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
-`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances. These scenarios are made up from `running` and not recorded: `eco-zero` (`getEcoInfo` answers only zeros), `eco-months` (with `lastMonth`/`lastYear`, the format of the integration's CombairSteamer fixture), `display-errors` (`displayedErrors` `E12`, `E36`; codes are invented) and `no-extras` (eco, notifications, cloud, V-ZUG-Home mode and `hh getDeviceStatus` refused).
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances. These scenarios are made up from `running` and not recorded: `eco-zero` (`getEcoInfo` answers only zeros), `eco-months` (with `lastMonth`/`lastYear`, the format of the integration's CombairSteamer fixture), `display-errors` (`displayedErrors` `E12`, `E36`; codes are invented) and `no-extras` (eco, notifications, cloud, V-ZUG-Home mode and `hh getDeviceStatus` refused). Made up from the recorded answers for the User settings (not recorded): `display-only` (Standby with V-ZUG-Home mode 1), `ignores-writes` (writes accepted, values unchanged) and `settings-changed` (User settings after a firmware update: a category, a setting and options removed, a setting added). Also made up (see `note` in their `scenario.json`): `update-available` (idle, HHG update offered), `update-blocked` (running, update offered but not possible) and `updating` (HHG update downloading).
+
+`hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.
 
 `adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy.
 
