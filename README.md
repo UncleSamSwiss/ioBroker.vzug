@@ -116,10 +116,40 @@ The settings are read on the "User settings" interval, when a program starts or 
 
 `firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again.
 
+### Fridges and wine coolers
+
+Each zone of a fridge (e.g. `fridge1`, `freezer1`) is a channel `zones.<zone>` with the zone's name as the appliance reports it:
+
+| State                                    | Type    | Description                                                                     |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `zones.<zone>.temperature`               | number  | Actual temperature (°C or °F, as shown on the appliance)                        |
+| `zones.<zone>.targetTemperature`         | number  | Target temperature, writable within the range the appliance allows              |
+| `zones.<zone>.doorOpen`                  | boolean | Whether the zone's door is open                                                 |
+| `zones.<zone>.superCool` / `superFreeze` | boolean | Switches SuperCool (fridge) or SuperFreeze (freezer) on or off                  |
+| `zones.<zone>.superCoolDuration` / …     | number  | How long SuperCool/SuperFreeze runs when you switch it on (hours, default 12 h) |
+| `zones.<zone>.superCoolRemaining` / …    | number  | Minutes left while it runs, otherwise 0                                         |
+
+The functions of the whole appliance are in `functions.*` (only those the appliance has):
+
+| State                                                                     | Type    | Description                                |
+| ------------------------------------------------------------------------- | ------- | ------------------------------------------ |
+| `functions.partyCooling`, `partyCoolingDuration`, `partyCoolingRemaining` | mixed   | PartyCooling, like SuperCool               |
+| `functions.holidayMode`                                                   | boolean | Holiday mode                               |
+| `functions.silentPlus`                                                    | boolean | Silent+                                    |
+| `functions.monoFridge`                                                    | boolean | Mono fridge mode                           |
+| `functions.temperatureUnit`                                               | string  | `°C` or `°F` on the appliance's display    |
+| `functions.illumination`                                                  | number  | Wine coolers: interior light, 0 (off) to 5 |
+| `functions.sabbath`                                                       | boolean | Sabbath mode (read-only)                   |
+
+`doors.<door>.*` show for each door how often it was opened (`openingsToday`, `openingsSevenDays`, `openingsThirtyDays`, the last two as daily averages) and how long it was open in seconds (`openToday`, `openSevenDays`, `openThirtyDays`).
+
+A change is sent to the appliance, then the state is confirmed with the value the appliance reports afterwards. If the appliance refuses the change (for example in standby), the adapter logs a warning and the state goes back to the real value.
+
 ## Support status
 
 - The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 - Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
+- Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
 
 ## Changelog
 
@@ -137,6 +167,7 @@ The settings are read on the "User settings" interval, when a program starts or 
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
+- (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
 
 ## License
 

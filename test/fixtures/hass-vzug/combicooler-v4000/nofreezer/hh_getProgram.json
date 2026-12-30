@@ -1,0 +1,1 @@
+[{"id":2000,"status":"active","temp":{"set":6,"act":6,"min":3,"max":8},"superCool":{"min":0,"max":86400},"partyCooling":{"min":0,"max":172800},"doorClosed":true,"zone":"fridge1"},{"id":9000,"status":"active","duration":{"set":600,"act":597,"min":0,"max":35700},"zone":"countdown1"}]
