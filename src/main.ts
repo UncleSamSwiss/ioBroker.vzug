@@ -3,7 +3,7 @@
  */
 
 import * as utils from "@iobroker/adapter-core";
-import { createAdapterPort } from "./lib/adapter-port.ts";
+import { adapterTimer, createAdapterPort } from "./lib/adapter-port.ts";
 import { ApplianceManager } from "./lib/appliance-manager.ts";
 import { searchAppliances, tableOf } from "./lib/appliance-search.ts";
 import { managerOptionsFromConfig } from "./lib/config.ts";
@@ -93,7 +93,7 @@ class Vzug extends utils.Adapter {
             case "getHealth":
                 return this.manager ? await this.manager.getHealth() : [];
             case "searchAppliances":
-                return { ...(await searchAppliances(tableOf(obj.message))) };
+                return { ...(await searchAppliances(tableOf(obj.message), { setTimer: adapterTimer(this) })) };
             case "diagnostics":
                 return {
                     ...(await answerDiagnosticsMessage(obj.message, host =>

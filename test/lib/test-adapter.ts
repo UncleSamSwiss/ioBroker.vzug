@@ -6,7 +6,7 @@
  * don't depend on wall-clock time while the HTTP traffic to the fake Appliance stays real.
  */
 import { utils } from "@iobroker/testing";
-import type { AdapterPort, Timer } from "../../src/lib/adapter-port.ts";
+import type { AdapterPort, SetTimer, Timer } from "../../src/lib/adapter-port.ts";
 
 interface ManualTimer {
     ms: number;
@@ -127,6 +127,18 @@ export function createTestAdapter(): TestAdapter {
         },
     };
 }
+
+/**
+ * A timer function with real (wall-clock) timers, for modules that are tested without the manual timers of
+ * `createTestAdapter()` (client, search, discovery).
+ *
+ * @param callback - Function to run
+ * @param ms - Delay in milliseconds
+ */
+export const realTimer: SetTimer = (callback, ms) => {
+    const handle = setTimeout(callback, ms);
+    return { cancel: () => clearTimeout(handle) };
+};
 
 /**
  * Waits until the condition is true (checked every 5 ms).

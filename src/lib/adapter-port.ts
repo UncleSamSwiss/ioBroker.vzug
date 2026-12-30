@@ -9,6 +9,24 @@ export interface Timer {
     cancel(): void;
 }
 
+/**
+ * Runs the callback once after `ms` milliseconds. The adapter implements it with its own timers (which stop on
+ * unload, see `adapterTimer()`), never with the global `setTimeout()`.
+ */
+export type SetTimer = (callback: () => void, ms: number) => Timer;
+
+/**
+ * The timer function of the real adapter (`adapter.setTimeout()`/`adapter.clearTimeout()`).
+ *
+ * @param adapter - The adapter instance
+ */
+export function adapterTimer(adapter: ioBroker.Adapter): SetTimer {
+    return (callback, ms) => {
+        const handle = adapter.setTimeout(callback, ms);
+        return { cancel: () => adapter.clearTimeout(handle) };
+    };
+}
+
 /** What the Appliance modules need from the adapter. */
 export interface AdapterPort {
     /** `<adapter>.<instance>`, e.g. `vzug.0`. */
@@ -32,13 +50,8 @@ export interface AdapterPort {
     /** Writes the state only when the value changed (use it for polled values). */
     setStateChangedAsync(id: string, state: ioBroker.SettableState): Promise<unknown>;
     subscribeStatesAsync(pattern: string): Promise<unknown>;
-    /**
-     * Runs the callback once after `ms` milliseconds (with the adapter's own timers, which stop on unload).
-     *
-     * @param callback - Function to run
-     * @param ms - Delay in milliseconds
-     */
-    setTimer(callback: () => void, ms: number): Timer;
+    /** Runs a callback once after a delay, with the adapter's own timers. */
+    setTimer: SetTimer;
 }
 
 /**
@@ -66,9 +79,6 @@ export function createAdapterPort(adapter: ioBroker.Adapter): AdapterPort {
         setStateAsync: (id, state) => adapter.setStateAsync(id, state),
         setStateChangedAsync: (id, state) => adapter.setStateChangedAsync(id, state),
         subscribeStatesAsync: pattern => adapter.subscribeStatesAsync(pattern),
-        setTimer: (callback, ms) => {
-            const handle = adapter.setTimeout(callback, ms);
-            return { cancel: () => adapter.clearTimeout(handle) };
-        },
+        setTimer: adapterTimer(adapter),
     };
 }

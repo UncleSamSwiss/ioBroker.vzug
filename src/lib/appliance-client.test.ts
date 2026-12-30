@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
+import { realTimer } from "../../test/lib/test-adapter.ts";
 import { ApplianceClient, ApplianceError } from "./appliance-client.ts";
 
 const V4000 = join(__dirname, "../../test/fixtures/adoradish-v4000");
@@ -12,7 +13,7 @@ describe("ApplianceClient", () => {
     beforeEach(async () => {
         fake = new FakeAppliance(V4000, "idle");
         await fake.start();
-        client = new ApplianceClient({ host: fake.host, retryDelayMs: 0 });
+        client = new ApplianceClient({ host: fake.host, retryDelayMs: 0, setTimer: realTimer });
     });
 
     afterEach(async () => {

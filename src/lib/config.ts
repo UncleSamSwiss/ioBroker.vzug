@@ -1,7 +1,8 @@
 /**
  * Turns the adapter config (`native` of the instance) into the options of the Appliance modules.
  */
-import type { ApplianceOptions, ManagerOptions } from "./appliance-manager.ts";
+import type { ApplianceConnection } from "./appliance-client.ts";
+import type { ManagerOptions } from "./appliance-manager.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -36,8 +37,8 @@ export function managerOptionsFromConfig(
     const rows = Array.isArray(config.appliances) ? config.appliances : [];
     return {
         appliances: rows
-            .map(row => applianceOptions(row, decrypt))
-            .filter((row): row is ApplianceOptions => row !== undefined),
+            .map(row => connectionOf(row, decrypt))
+            .filter((row): row is ApplianceConnection => row !== undefined),
         intervals: {
             runningMs: intervalMs(config, "intervalRunning"),
             idleMs: intervalMs(config, "intervalIdle"),
@@ -48,10 +49,10 @@ export function managerOptionsFromConfig(
     };
 }
 
-function applianceOptions(
+function connectionOf(
     row: Partial<ioBroker.ApplianceConfig> | undefined,
     decrypt: (value: string) => string,
-): ApplianceOptions | undefined {
+): ApplianceConnection | undefined {
     const host = typeof row?.host === "string" ? row.host.trim() : "";
     if (host === "") {
         return undefined;

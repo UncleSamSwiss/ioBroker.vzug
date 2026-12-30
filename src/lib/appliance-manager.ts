@@ -3,26 +3,17 @@
  * Appliance is reachable. `main.ts` is a thin shell around it.
  */
 import type { AdapterPort } from "./adapter-port.ts";
-import { ApplianceClient } from "./appliance-client.ts";
+import { ApplianceClient, type ApplianceConnection } from "./appliance-client.ts";
 import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
 import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
 import { collectDiagnostics } from "./diagnostics.ts";
 import { healthFindings, readApplianceHealth } from "./health.ts";
 
-/** One row of the Appliance table. */
-export interface ApplianceOptions {
-    /** IP address or host name, optionally with `:port`. */
-    host: string;
-    /** Username for the login; no login when empty. */
-    username?: string;
-    /** Password for the login (already decrypted). */
-    password?: string;
-    /** Whether Programs may be started from ioBroker (Remote start); default not. */
-    remoteStart?: boolean;
-}
-
+/** Options of the Appliance manager. */
 export interface ManagerOptions {
-    appliances: ApplianceOptions[];
+    /** The rows of the Appliance table. */
+    appliances: ApplianceConnection[];
+    /** Poll intervals. */
     intervals: PollIntervals;
     /** Time between two reads of the User settings (default 1 h). */
     settingsMs?: number;
@@ -52,7 +43,7 @@ export class ApplianceManager {
     public async start(): Promise<void> {
         await this.setConnection(false);
         // One sync per host: the first row of a host wins
-        const appliances = new Map<string, ApplianceOptions>();
+        const appliances = new Map<string, ApplianceConnection>();
         for (const a of this.options.appliances) {
             const host = a.host.trim();
             if (host !== "" && !appliances.has(host)) {
@@ -64,18 +55,15 @@ export class ApplianceManager {
             this.port.log.warn("No Appliance is configured: add one in the adapter settings");
         }
         const known = await knownDeviceIds(this.port, hosts);
-        for (const { host, username, password, remoteStart } of appliances.values()) {
+        for (const connection of appliances.values()) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
-                    host,
-                    username,
-                    password,
-                    remoteStart,
+                    connection,
                     intervals: this.options.intervals,
                     settingsMs: this.options.settingsMs,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
-                    knownDeviceId: known.get(host),
+                    knownDeviceId: known.get(connection.host),
                     onReachableChange: () => this.updateConnection(),
                 }),
             );
@@ -127,6 +115,7 @@ export class ApplianceManager {
             password: row?.password,
             retryDelayMs: this.options.retryDelayMs,
             timeoutMs: this.options.timeoutMs,
+            setTimer: this.port.setTimer,
         });
         this.diagnosticsClients.add(client);
         try {

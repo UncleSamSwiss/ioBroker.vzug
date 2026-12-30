@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
+import { realTimer } from "../../test/lib/test-adapter.ts";
 import { searchAppliances, tableOf } from "./appliance-search.ts";
 
 const V4000 = join(__dirname, "../../test/fixtures/adorawash-v4000");
@@ -22,7 +23,10 @@ describe("searchAppliances", () => {
     });
 
     it("adds found Appliances to the table with model and serial number", async () => {
-        const answer = await searchAppliances([], { discover: () => Promise.resolve([first.host]) });
+        const answer = await searchAppliances([], {
+            setTimer: realTimer,
+            discover: () => Promise.resolve([first.host]),
+        });
 
         assert.deepEqual(answer, {
             native: {
@@ -38,6 +42,7 @@ describe("searchAppliances", () => {
         const other = { host: "192.0.2.50", username: "", password: "" };
 
         const answer = await searchAppliances([configured, other], {
+            setTimer: realTimer,
             discover: () => Promise.resolve([second.host, first.host]),
         });
 
@@ -57,7 +62,10 @@ describe("searchAppliances", () => {
     it("adds an Appliance that doesn't tell its model with its address only", async () => {
         first.requireLogin("user", "secret");
 
-        const answer = await searchAppliances([], { discover: () => Promise.resolve([first.host]) });
+        const answer = await searchAppliances([], {
+            setTimer: realTimer,
+            discover: () => Promise.resolve([first.host]),
+        });
 
         assert.deepEqual(answer.native, {
             appliances: [{ host: first.host, username: "", password: "", name: "" }],
@@ -65,7 +73,10 @@ describe("searchAppliances", () => {
     });
 
     it("leaves the table alone when no Appliance answers", async () => {
-        const answer = await searchAppliances([{ host: first.host }], { discover: () => Promise.resolve([]) });
+        const answer = await searchAppliances([{ host: first.host }], {
+            setTimer: realTimer,
+            discover: () => Promise.resolve([]),
+        });
 
         assert.deepEqual(answer, { result: "searchNothingFound" });
     });
@@ -75,6 +86,7 @@ describe("searchAppliances", () => {
         const start = Date.now();
 
         const answer = await searchAppliances([], {
+            setTimer: realTimer,
             discover: () => Promise.resolve([first.host]),
             identifyTimeoutMs: 300,
         });

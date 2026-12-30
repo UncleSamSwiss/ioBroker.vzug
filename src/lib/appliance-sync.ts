@@ -3,7 +3,13 @@
  * Appliance's answers into objects and state values, and handles commands (`ack: false`) for its states.
  */
 import type { AdapterPort, Timer } from "./adapter-port.ts";
-import { ApplianceClient, ApplianceError, type ApplianceMeta, type ProgramEntry } from "./appliance-client.ts";
+import {
+    ApplianceClient,
+    ApplianceError,
+    type ApplianceConnection,
+    type ApplianceMeta,
+    type ProgramEntry,
+} from "./appliance-client.ts";
 import { ApplianceInfo, versionAtLeast } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
@@ -39,17 +45,12 @@ const FIRMWARE_ONLY: PollParts = { status: false, firmware: true };
 /** Status and firmware polls due within this time of each other run together. */
 const JOIN_MS = 5_000;
 
+/** Options of one Appliance sync: its connection (row of the Appliance table) and the polling. */
 export interface ApplianceSyncOptions {
-    /** IP address or host name of the Appliance, optionally with `:port`. */
-    host: string;
-    /** Username for the login (HTTP digest authentication); no login when empty. */
-    username?: string;
-    /** Password for the login. */
-    password?: string;
-    /** Whether Programs may be started from ioBroker (Remote start); default not. */
-    remoteStart?: boolean;
+    connection: ApplianceConnection;
+    /** Poll intervals. */
     intervals: PollIntervals;
-    /** Wait before the retry of a failed request (default 1 s). */
+    /** Wait before the retry of a failed read (default 1 s). */
     retryDelayMs?: number;
     /** Timeout of one request (default 10 s). */
     timeoutMs?: number;
@@ -104,15 +105,21 @@ export class ApplianceSync {
     /** The Zone that runs the Programs (the cooking chamber of an oven), and whether it runs one now. */
     private programZone: { name: string; running: boolean } | undefined;
 
+    /**
+     * @param port - The adapter port
+     * @param options - Connection and polling
+     */
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
         this.options = options;
+        const { host, username, password } = options.connection;
         this.client = new ApplianceClient({
-            host: options.host,
+            host,
+            username,
+            password,
             retryDelayMs: options.retryDelayMs,
             timeoutMs: options.timeoutMs,
-            username: options.username,
-            password: options.password,
+            setTimer: port.setTimer,
         });
         this.firmware = new FirmwareSync(port, this.client, options.intervals.firmwareMs ?? 6 * 3600_000);
     }
@@ -124,7 +131,7 @@ export class ApplianceSync {
 
     /** The host this sync talks to. */
     public get host(): string {
-        return this.options.host;
+        return this.options.connection.host;
     }
 
     /** Device ID (serial number), known after the Appliance was reached once. */
@@ -313,7 +320,7 @@ export class ApplianceSync {
                         deviceId: deviceIdOf(meta.serial),
                         hhApiVersion: meta.hhApiVersion,
                         isRunning: () => this.lastStatus?.state === "running" || this.programZone?.running === true,
-                        remoteStart: this.options.remoteStart === true,
+                        remoteStart: this.options.connection.remoteStart === true,
                         refresh: () => this.refresh(),
                         programZone: () => this.programZone?.name,
                     });
@@ -356,7 +363,7 @@ export class ApplianceSync {
             }
             this.loginRejectedValue = e instanceof ApplianceError && e.kind === "authFailed";
             if (this.loginRejectedValue) {
-                const what = this.options.username ? "rejected the login" : "requires a login";
+                const what = this.options.connection.username ? "rejected the login" : "requires a login";
                 await this.setReachable(
                     false,
                     `The Appliance at ${this.host} ${what}: check username and password in the adapter settings`,

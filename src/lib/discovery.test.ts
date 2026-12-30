@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { FakeUdpResponder } from "../../test/lib/fake-udp-responder.ts";
-import { waitFor } from "../../test/lib/test-adapter.ts";
+import { realTimer, waitFor } from "../../test/lib/test-adapter.ts";
 import { discoverHosts, ipv4Networks } from "./discovery.ts";
 
 /** Number of open UDP sockets of this process. */
@@ -36,6 +36,7 @@ describe("discoverHosts", () => {
             port: responder.port,
             localPort: 0,
             timeoutMs,
+            setTimer: realTimer,
         };
     }
 

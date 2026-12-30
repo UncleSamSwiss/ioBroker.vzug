@@ -4,6 +4,7 @@
  * understands with `useNative` (`native` is written into the form) and a `result` key from its `result` texts.
  */
 
+import type { SetTimer } from "./adapter-port.ts";
 import { ApplianceClient, isRecord } from "./appliance-client.ts";
 import { discoverHosts } from "./discovery.ts";
 
@@ -16,7 +17,10 @@ export interface SearchAnswer {
     args?: string[];
 }
 
+/** How to search. */
 export interface SearchOptions {
+    /** The adapter's timers (time limits of the search and of reading each Appliance). */
+    setTimer: SetTimer;
     /** Finds the addresses of Appliances (default: the UDP network search). */
     discover?: () => Promise<string[]>;
     /** Time limit to read model and serial number of one Appliance, in milliseconds (default 5 s). */
@@ -32,14 +36,16 @@ export interface SearchOptions {
  */
 export async function searchAppliances(
     rows: ioBroker.ApplianceConfig[],
-    options: SearchOptions = {},
+    options: SearchOptions,
 ): Promise<SearchAnswer> {
-    const discover = options.discover ?? (() => discoverHosts());
+    const discover = options.discover ?? (() => discoverHosts({ setTimer: options.setTimer }));
     const hosts = await discover();
     if (hosts.length === 0) {
         return { result: "searchNothingFound" };
     }
-    const names = await Promise.all(hosts.map(host => identify(host, options.identifyTimeoutMs ?? 5_000)));
+    const names = await Promise.all(
+        hosts.map(host => identify(host, options.identifyTimeoutMs ?? 5_000, options.setTimer)),
+    );
     const appliances = rows.map(row => ({ ...row }));
     let added = 0;
     hosts.forEach((host, i) => {
@@ -65,9 +71,9 @@ export function tableOf(message: unknown): ioBroker.ApplianceConfig[] {
 }
 
 /** Model and serial number, e.g. `AdoraWash V4000 (12345 678901)`; empty if the Appliance doesn't tell them. */
-async function identify(host: string, timeoutMs: number): Promise<string> {
-    const client = new ApplianceClient({ host, timeoutMs, retryDelayMs: 0 });
-    const timer = setTimeout(() => client.close(), timeoutMs);
+async function identify(host: string, timeoutMs: number, setTimer: SetTimer): Promise<string> {
+    const client = new ApplianceClient({ host, timeoutMs, retryDelayMs: 0, setTimer });
+    const timer = setTimer(() => client.close(), timeoutMs);
     try {
         const meta = await client.readMeta();
         return meta.description ? `${meta.description} (${meta.serial})` : meta.serial;
@@ -75,7 +81,7 @@ async function identify(host: string, timeoutMs: number): Promise<string> {
         // e.g. it requires a login: the user enters it in the table
         return "";
     } finally {
-        clearTimeout(timer);
+        timer.cancel();
         client.close();
     }
 }

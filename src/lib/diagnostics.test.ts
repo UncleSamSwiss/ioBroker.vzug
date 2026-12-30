@@ -3,8 +3,8 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
 import { createTestAdapter } from "../../test/lib/test-adapter.ts";
-import { ApplianceError } from "./appliance-client.ts";
-import { ApplianceManager, type ApplianceOptions } from "./appliance-manager.ts";
+import { ApplianceError, type ApplianceConnection } from "./appliance-client.ts";
+import { ApplianceManager } from "./appliance-manager.ts";
 import { answerDiagnosticsMessage } from "./diagnostics.ts";
 
 const V4000 = join(__dirname, "../../test/fixtures/adorawash-v4000");
@@ -33,7 +33,9 @@ describe("Diagnostics of an AdoraWash V4000", () => {
     let fake: FakeAppliance;
     let manager: ApplianceManager;
 
-    async function diagnostics(row: ApplianceOptions = { host: fake.host }): Promise<{ text: string; report: Report }> {
+    async function diagnostics(
+        row: ApplianceConnection = { host: fake.host },
+    ): Promise<{ text: string; report: Report }> {
         manager = new ApplianceManager(createTestAdapter().port, {
             appliances: [row],
             intervals: INTERVALS,

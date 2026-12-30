@@ -8,6 +8,7 @@
  * retried once (writes are sent once). With a username, requests use HTTP digest authentication.
  */
 import { randomBytes } from "node:crypto";
+import type { SetTimer } from "./adapter-port.ts";
 import { digestAuthorization, parseDigestChallenge, type DigestChallenge } from "./digest-auth.ts";
 
 export type Component = "ai" | "hh";
@@ -100,17 +101,26 @@ export interface ApplianceMeta {
     hhApiVersion: string | undefined;
 }
 
-export interface ApplianceClientOptions {
+/** How to reach and use one Appliance: one row of the Appliance table. */
+export interface ApplianceConnection {
     /** IP address or host name, optionally with `:port` or an `http://` prefix. */
     host: string;
-    /** Timeout of one request in milliseconds (default 10 s). */
-    timeoutMs?: number;
-    /** Wait before the retry of a failed request in milliseconds (default 1 s). */
-    retryDelayMs?: number;
     /** Username for HTTP digest authentication; no login when empty. */
     username?: string;
-    /** Password for HTTP digest authentication. */
+    /** Password for HTTP digest authentication (already decrypted). */
     password?: string;
+    /** Whether Programs may be started from ioBroker (Remote start); default not. Not used by the client. */
+    remoteStart?: boolean;
+}
+
+/** Options of the client: the connection without `remoteStart`, timeouts and the timer function. */
+export interface ApplianceClientOptions extends Omit<ApplianceConnection, "remoteStart"> {
+    /** Timeout of one request in milliseconds (default 10 s). */
+    timeoutMs?: number;
+    /** Wait before the retry of a failed read in milliseconds (default 1 s). */
+    retryDelayMs?: number;
+    /** The adapter's timers, for the wait before a retry. */
+    setTimer: SetTimer;
 }
 
 /** Options of one command. */
@@ -126,6 +136,7 @@ export class ApplianceClient {
     public readonly baseUrl: string;
     private readonly timeoutMs: number;
     private readonly retryDelayMs: number;
+    private readonly setTimer: SetTimer;
     private readonly closing = new AbortController();
     private queue: Promise<unknown> = Promise.resolve();
     private readonly login: { username: string; password: string } | undefined;
@@ -138,6 +149,7 @@ export class ApplianceClient {
         this.baseUrl = /^https?:\/\//i.test(host) ? host : `http://${host}`;
         this.timeoutMs = options.timeoutMs ?? 10_000;
         this.retryDelayMs = options.retryDelayMs ?? 1_000;
+        this.setTimer = options.setTimer;
         if (options.username) {
             this.login = { username: options.username, password: options.password ?? "" };
         }
@@ -392,10 +404,10 @@ export class ApplianceClient {
 
     private wait(ms: number): Promise<void> {
         return new Promise(resolve => {
-            const timer = setTimeout(done, ms);
             const signal = this.closing.signal;
+            const timer = this.setTimer(done, ms);
             function done(): void {
-                clearTimeout(timer);
+                timer.cancel();
                 signal.removeEventListener("abort", done);
                 resolve();
             }

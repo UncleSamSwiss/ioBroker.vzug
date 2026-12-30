@@ -6,6 +6,7 @@
 
 import { createSocket, type Socket } from "node:dgram";
 import { networkInterfaces } from "node:os";
+import type { SetTimer, Timer } from "./adapter-port.ts";
 
 /** The UDP port Appliances listen on for the search, and answer to. */
 export const DISCOVERY_PORT = 2047;
@@ -20,7 +21,10 @@ export interface DiscoveryNetwork {
     broadcast: string;
 }
 
+/** How to search. */
 export interface DiscoveryOptions {
+    /** The adapter's timers, for the time the answers are collected. */
+    setTimer: SetTimer;
     /** Networks to search (default: every external IPv4 network of this host). */
     networks?: DiscoveryNetwork[];
     /** Port the request is sent to (default 2047). */
@@ -35,9 +39,9 @@ export interface DiscoveryOptions {
  * Sends the search request into every network and collects the addresses that answer within the timeout.
  * Never rejects: a network that can't be searched is skipped. All sockets are closed when it resolves.
  *
- * @param options - Networks, ports and timeout
+ * @param options - Timers, networks, ports and timeout
  */
-export async function discoverHosts(options: DiscoveryOptions = {}): Promise<string[]> {
+export async function discoverHosts(options: DiscoveryOptions): Promise<string[]> {
     const networks = options.networks ?? localIpv4Networks();
     const found = new Set<string>();
     await Promise.all(
@@ -56,7 +60,7 @@ async function searchNetwork(
     onFound: (host: string) => void,
 ): Promise<void> {
     const socket = createSocket({ type: "udp4", reuseAddr: true });
-    let timer: NodeJS.Timeout | undefined;
+    let timer: Timer | undefined;
     try {
         socket.on("error", () => {
             // errors after binding (e.g. ICMP unreachable) don't end the search
@@ -74,10 +78,10 @@ async function searchNetwork(
             ),
         );
         await new Promise<void>(resolve => {
-            timer = setTimeout(resolve, options.timeoutMs ?? 3_000);
+            timer = options.setTimer(resolve, options.timeoutMs ?? 3_000);
         });
     } finally {
-        clearTimeout(timer);
+        timer?.cancel();
         await closeSocket(socket);
     }
 }
