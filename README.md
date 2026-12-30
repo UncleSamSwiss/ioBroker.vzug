@@ -29,6 +29,12 @@ One instance handles any number of appliances; each one is polled on its own, so
 
 If the appliance requires a login, also enter its **username** and **password**; leave both empty otherwise. The adapter logs in with HTTP digest authentication, and the password is stored encrypted. If the appliance rejects the login, the adapter logs an error once ("check username and password") and shows the appliance as not reachable until the login works. Logging in has been built from the Home Assistant V-ZUG integration and not yet tested with a real appliance that requires a login: if you own one, please report whether it works in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
 
+### Diagnostics
+
+If your appliance isn't supported yet or the adapter shows wrong values, press **Diagnostics** in its row of the appliance table (save the settings first, so the adapter knows the login). The adapter asks the appliance for everything it can read (device, firmware, updates, cloud, notifications, user settings, programs, V-ZUG-Home mode, eco info) and shows the raw answers in a dialog with a copy button. Paste them into a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues) together with a description of the problem.
+
+The diagnostics only read from the appliance; they never change anything. Serial number, MAC address and device UUID are replaced with fake values (also inside texts), the appliance's own name, its IP address and your username and password with `**REDACTED**`. Still have a look before you post them.
+
 ### Polling intervals
 
 | Setting         | Default    | Minimum    | Used when                                 |
@@ -78,6 +84,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
 - (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
+- (UncleSamSwiss) Diagnostics button per Appliance in the settings: shows the anonymized raw answers of the Appliance to paste into a GitHub issue
 
 ## License
 

@@ -10,5 +10,10 @@
     "Firmware": "Firmware",
     "Username": "Nome de usuário",
     "Only if the appliance requires a login": "Apenas se o aparelho exigir login",
-    "Password": "Senha"
+    "Password": "Senha",
+    "Diagnostics": "Diagnóstico",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Coleta as respostas brutas do dispositivo (sem número de série, endereço MAC e credenciais) para relatar um problema. Salve as configurações primeiro.",
+    "Enter the IP address or host name of the appliance first": "Insira primeiro o endereço IP ou o nome do host do dispositivo",
+    "The appliance did not answer: check the IP address and save the settings": "O aparelho não respondeu: verifique o endereço IP e salve as configurações",
+    "The appliance rejected the login: check username and password and save the settings": "O aparelho rejeitou o login: verifique o nome de usuário e a senha e salve as configurações"
 }

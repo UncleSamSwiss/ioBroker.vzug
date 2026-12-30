@@ -10,5 +10,10 @@
     "Firmware": "固件",
     "Username": "用户名",
     "Only if the appliance requires a login": "仅当设备需要登录时",
-    "Password": "密码"
+    "Password": "密码",
+    "Diagnostics": "诊断",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "收集设备的原始答案（没有序列号、MAC 地址和凭据）以报告问题。先保存设置。",
+    "Enter the IP address or host name of the appliance first": "首先输入设备的 IP 地址或主机名",
+    "The appliance did not answer: check the IP address and save the settings": "设备没有应答：检查 IP 地址并保存设置",
+    "The appliance rejected the login: check username and password and save the settings": "设备拒绝登录：检查用户名和密码并保存设置"
 }

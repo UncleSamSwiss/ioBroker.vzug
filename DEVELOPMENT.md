@@ -28,6 +28,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
+| `src/lib/diagnostics.ts`       | The `diagnostics` message: reads of `DIAGNOSTICS_STEPS`, anonymized answers named like fixture files      |
 
 ## Tests
 
@@ -54,6 +55,8 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 
 The password column of the Appliance table is encrypted by admin (`encryptedAttributes` of the table, `appliances` is in `protectedNative`); `main.ts` decrypts it with `this.decrypt()` through `managerOptionsFromConfig()`. In the integration test, encrypt it with `harness.encryptValue()`.
 
-To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
+To add an Appliance, record its answers into a new folder with the naming above: the `answers` of a diagnostics report use the same names, so each entry can be written to a file as it is (text answers like `ai_getMacAddress.json` as plain text). Diagnostics already replace serial number, MAC address and device UUID with fake values (`00000 000000`, `00:00:00:00:00:00`, `0000000`); check that before you commit, and replace them by hand in other recordings: fixtures must never contain real identifiers.
+
+A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/diagnostics.ts`: fixed reads into the first step, reads that depend on earlier answers (like `getCommand` per User setting) into a step of their own. Never add a write there.
 
 `adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances.

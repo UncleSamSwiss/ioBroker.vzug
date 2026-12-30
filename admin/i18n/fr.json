@@ -10,5 +10,10 @@
     "Firmware": "Micrologiciel",
     "Username": "Nom d'utilisateur",
     "Only if the appliance requires a login": "Uniquement si l'appareil exige une connexion",
-    "Password": "Mot de passe"
+    "Password": "Mot de passe",
+    "Diagnostics": "Diagnostic",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Collecte les réponses brutes de l’appareil (sans numéro de série, adresse MAC ni identifiants) pour signaler un problème. Enregistrez d’abord les paramètres.",
+    "Enter the IP address or host name of the appliance first": "Saisissez d’abord l’adresse IP ou le nom d’hôte de l’appareil",
+    "The appliance did not answer: check the IP address and save the settings": "L'appareil n'a pas répondu : vérifiez l'adresse IP et enregistrez les paramètres",
+    "The appliance rejected the login: check username and password and save the settings": "L'appareil a rejeté la connexion : vérifiez le nom d'utilisateur et le mot de passe et enregistrez les paramètres."
 }

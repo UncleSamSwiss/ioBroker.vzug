@@ -10,5 +10,10 @@
     "Firmware": "Firmware",
     "Username": "Gebruikersnaam",
     "Only if the appliance requires a login": "Alleen als het apparaat een aanmelding vereist",
-    "Password": "Wachtwoord"
+    "Password": "Wachtwoord",
+    "Diagnostics": "Diagnostiek",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Verzamelt de onbewerkte antwoorden van het apparaat (zonder serienummer, MAC-adres en inloggegevens) om een probleem te melden. Sla eerst de instellingen op.",
+    "Enter the IP address or host name of the appliance first": "Voer eerst het IP-adres of de hostnaam van het apparaat in",
+    "The appliance did not answer: check the IP address and save the settings": "Het apparaat antwoordde niet: controleer het IP-adres en sla de instellingen op",
+    "The appliance rejected the login: check username and password and save the settings": "Het apparaat heeft de login afgewezen: controleer gebruikersnaam en wachtwoord en sla de instellingen op"
 }

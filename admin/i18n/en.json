@@ -10,5 +10,10 @@
     "Firmware": "Firmware",
     "Username": "Username",
     "Only if the appliance requires a login": "Only if the appliance requires a login",
-    "Password": "Password"
+    "Password": "Password",
+    "Diagnostics": "Diagnostics",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.",
+    "Enter the IP address or host name of the appliance first": "Enter the IP address or host name of the appliance first",
+    "The appliance did not answer: check the IP address and save the settings": "The appliance did not answer: check the IP address and save the settings",
+    "The appliance rejected the login: check username and password and save the settings": "The appliance rejected the login: check username and password and save the settings"
 }

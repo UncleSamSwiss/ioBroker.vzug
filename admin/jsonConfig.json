@@ -30,7 +30,7 @@
                     "title": "IP address or host name",
                     "help": "Optionally with a port, e.g. 192.168.1.20:8080",
                     "default": "",
-                    "width": "40%"
+                    "width": "35%"
                 },
                 {
                     "type": "text",
@@ -38,14 +38,28 @@
                     "title": "Username",
                     "help": "Only if the appliance requires a login",
                     "default": "",
-                    "width": "30%"
+                    "width": "20%"
                 },
                 {
                     "type": "password",
                     "attr": "password",
                     "title": "Password",
                     "default": "",
-                    "width": "30%"
+                    "width": "20%"
+                },
+                {
+                    "type": "sendTo",
+                    "attr": "_diagnostics",
+                    "command": "diagnostics",
+                    "jsonData": "{\"host\": \"${data.host}\"}",
+                    "label": "Diagnostics",
+                    "title": "Diagnostics",
+                    "help": "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.",
+                    "icon": "info",
+                    "variant": "outlined",
+                    "showProcess": true,
+                    "timeout": 300000,
+                    "width": "25%"
                 }
             ]
         },

@@ -10,5 +10,10 @@
     "Firmware": "Мікропрограма",
     "Username": "Ім'я користувача",
     "Only if the appliance requires a login": "Лише якщо прилад вимагає входу",
-    "Password": "Пароль"
+    "Password": "Пароль",
+    "Diagnostics": "Діагностика",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Збирає вихідні відповіді пристрою (без серійного номера, MAC-адреси та облікових даних), щоб повідомити про проблему. Спочатку збережіть налаштування.",
+    "Enter the IP address or host name of the appliance first": "Спочатку введіть IP-адресу або ім’я хоста пристрою",
+    "The appliance did not answer: check the IP address and save the settings": "Прилад не відповідає: перевірте IP-адресу та збережіть налаштування",
+    "The appliance rejected the login: check username and password and save the settings": "Пристрій відхилив вхід: перевірте ім’я користувача та пароль і збережіть налаштування"
 }

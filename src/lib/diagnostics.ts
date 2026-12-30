@@ -8,6 +8,7 @@
  * secrets (address, credentials) with `**REDACTED**`. Only read commands are sent.
  */
 import { ApplianceError, isRecord, type ApplianceClient, type Component } from "./appliance-client.ts";
+import type { Translated } from "./texts.ts";
 
 /** One read command. */
 export interface DiagnosticsRead {
@@ -27,11 +28,15 @@ export type DiagnosticsAnswers = ReadonlyMap<string, unknown>;
 export type DiagnosticsStep = (answers: DiagnosticsAnswers) => DiagnosticsRead[];
 
 const ai = (command: string): DiagnosticsRead => ({ component: "ai", command });
-const hh = (command: string, value?: DiagnosticsRead["value"]): DiagnosticsRead => ({ component: "hh", command, value });
+const hh = (command: string, value?: DiagnosticsRead["value"]): DiagnosticsRead => ({
+    component: "hh",
+    command,
+    value,
+});
 
 /** The read commands, in the order they are sent. Never put a write (`set*`, `do*`, `checkUpdate`) here. */
 export const DIAGNOSTICS_STEPS: DiagnosticsStep[] = [
-    () => [
+    (): DiagnosticsRead[] => [
         ai("getAPIVersion"),
         ai("getModelDescription"),
         ai("getMacAddress"),
@@ -55,17 +60,17 @@ export const DIAGNOSTICS_STEPS: DiagnosticsStep[] = [
         // OptiDos before hh API 1.12 (not listed in the categories)
         ...["detergentAneutral", "detergentBneutral", "dosageA", "dosageB"].map(key => hh("getCommand", key)),
     ],
-    answers =>
+    (answers: DiagnosticsAnswers): DiagnosticsRead[] =>
         stringsOf(answers.get(fileNameOf(hh("getCategories")))).flatMap(category => [
             hh("getCategory", category),
             hh("getCommands", category),
         ]),
-    answers => {
+    (answers: DiagnosticsAnswers): DiagnosticsRead[] => {
         const categories = stringsOf(answers.get(fileNameOf(hh("getCategories"))));
         const keys = categories.flatMap(category => stringsOf(answers.get(fileNameOf(hh("getCommands", category)))));
         return keys.map(key => hh("getCommand", key));
     },
-    answers => {
+    (answers: DiagnosticsAnswers): DiagnosticsRead[] => {
         const ids = answers.get(fileNameOf(hh("getAllProgramIds")));
         return Array.isArray(ids) ? ids.filter(id => typeof id === "number").map(id => hh("getProgram", { id })) : [];
     },
@@ -120,8 +125,12 @@ export async function collectDiagnostics(
                 answers.set(name, parseAnswer(text));
                 answered = true;
             } catch (e) {
+                // Without a single answer, the address or the login is wrong: stop instead of trying every read
                 if (!answered && e instanceof ApplianceError && e.kind === "unreachable") {
                     throw new ApplianceError("unreachable", "The Appliance did not answer");
+                }
+                if (!answered && e instanceof ApplianceError && e.kind === "authFailed") {
+                    throw e;
                 }
                 answers.set(name, errorAnswer(e));
             }
@@ -129,6 +138,55 @@ export async function collectDiagnostics(
     }
     const report = { answers: Object.fromEntries(answers) };
     return JSON.stringify(anonymize(report, secrets), null, 2);
+}
+
+/** Answer of the `diagnostics` message that the sendTo button of the settings understands. */
+export type DiagnosticsAnswer = { copyDialog: { title: Translated; text: string; type: "json" } } | { error: string };
+
+const TITLE: Translated = {
+    en: "Diagnostics",
+    de: "Diagnose",
+    ru: "Диагностика",
+    pt: "Diagnóstico",
+    nl: "Diagnose",
+    fr: "Diagnostic",
+    it: "Diagnostica",
+    es: "Diagnóstico",
+    pl: "Diagnostyka",
+    uk: "Діагностика",
+    "zh-cn": "诊断",
+};
+
+/** Error texts of the message; they are keys of `admin/i18n`, so admin shows them translated. */
+const NO_HOST = "Enter the IP address or host name of the appliance first";
+const NO_ANSWER = "The appliance did not answer: check the IP address and save the settings";
+const LOGIN_REJECTED = "The appliance rejected the login: check username and password and save the settings";
+
+/**
+ * Answers the message `diagnostics` (`{ host }`) of the settings page.
+ *
+ * @param message - The message payload
+ * @param run - Collects the diagnostics of a host
+ */
+export async function answerDiagnosticsMessage(
+    message: unknown,
+    run: (host: string) => Promise<string>,
+): Promise<DiagnosticsAnswer> {
+    const host = isRecord(message) && typeof message.host === "string" ? message.host.trim() : "";
+    if (host === "") {
+        return { error: NO_HOST };
+    }
+    try {
+        return { copyDialog: { title: TITLE, text: await run(host), type: "json" } };
+    } catch (e) {
+        if (e instanceof ApplianceError && e.kind === "unreachable") {
+            return { error: NO_ANSWER };
+        }
+        if (e instanceof ApplianceError && e.kind === "authFailed") {
+            return { error: LOGIN_REJECTED };
+        }
+        return { error: e instanceof Error ? e.message : String(e) };
+    }
 }
 
 function parseAnswer(text: string): unknown {
@@ -180,7 +238,10 @@ function anonymize(report: unknown, secrets: string[]): unknown {
     };
     add([...secrets, ...[...secrets].map(hostWithoutPort)], REDACTED);
     add([...names], REDACTED);
-    add([...serials].flatMap(s => [s, s.replace(/\s+/g, ""), s.replace(/\s+/g, "_")]), FAKE_SERIAL);
+    add(
+        [...serials].flatMap(s => [s, s.replace(/\s+/g, ""), s.replace(/\s+/g, "_")]),
+        FAKE_SERIAL,
+    );
     add(
         [...macs].flatMap(m => {
             const bare = m.replace(/[^0-9A-Fa-f]/g, "");

@@ -6,6 +6,7 @@ import * as utils from "@iobroker/adapter-core";
 import { createAdapterPort } from "./lib/adapter-port.ts";
 import { ApplianceManager } from "./lib/appliance-manager.ts";
 import { managerOptionsFromConfig } from "./lib/config.ts";
+import { answerDiagnosticsMessage } from "./lib/diagnostics.ts";
 
 class Vzug extends utils.Adapter {
     private manager: ApplianceManager | undefined;
@@ -17,6 +18,7 @@ class Vzug extends utils.Adapter {
         });
         this.on("ready", this.onReady.bind(this));
         this.on("stateChange", this.onStateChange.bind(this));
+        this.on("message", this.onMessage.bind(this));
         this.on("unload", this.onUnload.bind(this));
     }
 
@@ -63,6 +65,34 @@ class Vzug extends utils.Adapter {
         this.manager?.handleStateChange(id, state).catch((e: unknown) => {
             this.log.error(`Handling the change of ${id} failed: ${String(e)}`);
         });
+    }
+
+    /**
+     * Answers a message (sendTo) with a callback.
+     *
+     * @param obj - The message
+     */
+    private onMessage(obj: ioBroker.Message): void {
+        if (!obj?.callback) {
+            return;
+        }
+        this.answerMessage(obj)
+            .catch((e: unknown) => ({ error: String(e) }))
+            .then(answer => this.sendTo(obj.from, obj.command, answer, obj.callback))
+            .catch((e: unknown) => this.log.error(`Answering the message ${obj.command} failed: ${String(e)}`));
+    }
+
+    private async answerMessage(obj: ioBroker.Message): Promise<object> {
+        switch (obj.command) {
+            case "diagnostics":
+                return answerDiagnosticsMessage(obj.message, host =>
+                    this.manager
+                        ? this.manager.diagnostics(host)
+                        : Promise.reject(new Error("The adapter is starting")),
+                );
+            default:
+                return { error: `Unknown command: ${obj.command}` };
+        }
     }
 }
 

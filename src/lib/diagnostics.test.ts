@@ -3,7 +3,9 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
 import { createTestAdapter } from "../../test/lib/test-adapter.ts";
+import { ApplianceError } from "./appliance-client.ts";
 import { ApplianceManager, type ApplianceOptions } from "./appliance-manager.ts";
+import { answerDiagnosticsMessage } from "./diagnostics.ts";
 
 const V4000 = join(__dirname, "../../test/fixtures/adorawash-v4000");
 const INTERVALS = { runningMs: 30_000, idleMs: 60_000, unreachableMs: 300_000 };
@@ -110,11 +112,13 @@ describe("Diagnostics of an AdoraWash V4000", () => {
 
     it("never contains the address or the credentials of the Appliance", async () => {
         const row = { host: fake.host, username: "diag-user", password: "diag-s3cret" };
+        fake.requireLogin(row.username, row.password);
         fake.failNext("ai", "getLastPUSHNotifications", {
             status: 200,
             body: `[{"date":"2026-12-30T16:28:57Z","message":"diag-user diag-s3cret ${fake.host}"}]`,
         });
-        const { text } = await diagnostics(row);
+        const { text, report } = await diagnostics(row);
+        assert.equal(report.answers["ai_getModelDescription.json"], "AdoraWash V4000", "logged in");
         for (const secret of ["diag-user", "diag-s3cret", fake.host]) {
             assert.ok(!text.includes(secret), `${secret} is not in the diagnostics`);
         }
@@ -129,5 +133,40 @@ describe("Diagnostics of an AdoraWash V4000", () => {
             retryDelayMs: 0,
         });
         await assert.rejects(manager.diagnostics(host), /did not answer/);
+    });
+
+    it("stops at once when the Appliance rejects the login", async () => {
+        fake.requireLogin("user", "right");
+        await assert.rejects(
+            diagnostics({ host: fake.host, username: "user", password: "wrong" }),
+            (e: unknown) => e instanceof ApplianceError && e.kind === "authFailed",
+        );
+        assert.ok(fake.rejectedLogins <= 2, `${fake.rejectedLogins} rejected logins`);
+    });
+});
+
+describe("The diagnostics message", () => {
+    it("answers with a copy dialog that holds the report", async () => {
+        const answer = await answerDiagnosticsMessage({ host: "192.0.2.5" }, host =>
+            Promise.resolve(`{"host":"${host}"}`),
+        );
+        assert.ok("copyDialog" in answer);
+        assert.equal(answer.copyDialog.text, '{"host":"192.0.2.5"}');
+        assert.equal(answer.copyDialog.type, "json");
+        assert.equal(answer.copyDialog.title.de, "Diagnose");
+    });
+
+    it("asks for the IP address when the row has none", async () => {
+        const answer = await answerDiagnosticsMessage({ host: " " }, () => Promise.reject(new Error("not called")));
+        assert.deepEqual(answer, { error: "Enter the IP address or host name of the appliance first" });
+    });
+
+    it("reports an Appliance that doesn't answer", async () => {
+        const answer = await answerDiagnosticsMessage({ host: "192.0.2.5" }, () =>
+            Promise.reject(new ApplianceError("unreachable", "The Appliance did not answer")),
+        );
+        assert.deepEqual(answer, {
+            error: "The appliance did not answer: check the IP address and save the settings",
+        });
     });
 });
