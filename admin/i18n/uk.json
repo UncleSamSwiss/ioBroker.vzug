@@ -16,5 +16,10 @@
     "Found %s appliances, %s of them new in the table": "Знайдено пристроїв: %s, нових у таблиці: %s",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Жоден пристрій не відповів. Перевірте, що пристрої увімкнені та в тій самій мережі, або додайте їх за IP-адресою.",
     "Found appliance": "Знайдений пристрій",
-    "Model and serial number, filled in by the search": "Модель і серійний номер, заповнюються під час пошуку"
+    "Model and serial number, filled in by the search": "Модель і серійний номер, заповнюються під час пошуку",
+    "Diagnostics": "Діагностика",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Збирає вихідні відповіді пристрою (без серійного номера, MAC-адреси та облікових даних), щоб повідомити про проблему. Спочатку збережіть налаштування.",
+    "Enter the IP address or host name of the appliance first": "Спочатку введіть IP-адресу або ім’я хоста пристрою",
+    "The appliance did not answer: check the IP address and save the settings": "Прилад не відповідає: перевірте IP-адресу та збережіть налаштування",
+    "The appliance rejected the login: check username and password and save the settings": "Пристрій відхилив вхід: перевірте ім’я користувача та пароль і збережіть налаштування"
 }
