@@ -4,6 +4,7 @@
  */
 import type { AdapterPort } from "./adapter-port.ts";
 import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
+import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
 
 /** One row of the Appliance table. */
 export interface ApplianceOptions {
@@ -36,15 +37,26 @@ export class ApplianceManager {
         this.options = options;
     }
 
-    /** Starts all Appliance syncs; resolves when each one finished its first poll. */
+    /**
+     * Starts all Appliance syncs; resolves when each one finished its first poll. Then deletes the devices
+     * of Appliances that were removed from the table.
+     */
     public async start(): Promise<void> {
         await this.setConnection(false);
-        const appliances = this.options.appliances.map(a => ({ ...a, host: a.host.trim() })).filter(a => a.host !== "");
-        if (appliances.length === 0) {
-            this.port.log.warn("No Appliance is configured: add one in the adapter settings");
-            return;
+        // One sync per host: the first row of a host wins
+        const appliances = new Map<string, ApplianceOptions>();
+        for (const a of this.options.appliances) {
+            const host = a.host.trim();
+            if (host !== "" && !appliances.has(host)) {
+                appliances.set(host, { ...a, host });
+            }
         }
-        for (const { host, username, password } of appliances) {
+        const hosts = [...appliances.keys()];
+        if (hosts.length === 0) {
+            this.port.log.warn("No Appliance is configured: add one in the adapter settings");
+        }
+        const known = await knownDeviceIds(this.port, hosts);
+        for (const { host, username, password } of appliances.values()) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
                     host,
@@ -53,11 +65,16 @@ export class ApplianceManager {
                     intervals: this.options.intervals,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
+                    knownDeviceId: known.get(host),
                     onReachableChange: () => this.updateConnection(),
                 }),
             );
         }
         await Promise.all(this.syncs.map(sync => sync.start()));
+        await deleteRemovedDevices(
+            this.port,
+            this.syncs.map(sync => ({ host: sync.host, deviceId: sync.deviceId })),
+        );
     }
 
     /** Hosts of the Appliances that rejected the login (or require one) at their last poll. */

@@ -21,6 +21,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                              |
 | `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`  |
 | `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                  |
+| `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones        |
 | `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                      |
 | `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
 | `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                          |
@@ -55,4 +56,4 @@ The password column of the Appliance table is encrypted by admin (`encryptedAttr
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
-`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances.
