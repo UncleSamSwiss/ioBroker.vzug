@@ -118,7 +118,7 @@ export class ApplianceSync {
     }
 
     /** Device ID of the Appliance, or of the device known from an earlier run until the Appliance answers. */
-    private get currentDeviceId(): string | undefined {
+    public get currentDeviceId(): string | undefined {
         return this.deviceId ?? this.options.knownDeviceId;
     }
 

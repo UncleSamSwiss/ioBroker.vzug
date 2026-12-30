@@ -157,6 +157,27 @@ The functions of the whole appliance are in `functions.*` (only those the applia
 
 A change is sent to the appliance, then the state is confirmed with the value the appliance reports afterwards. If the appliance refuses the change (for example in standby), the adapter logs a warning and the state goes back to the real value.
 
+## System health
+
+The adapter tells admin's page "System health" what needs you. Each finding names the appliance (model and IP address) and what to do; it disappears as soon as the cause is gone. You can switch off each kind on the page "System health" ("What Mio checks").
+
+| Kind (`check`)   | Severity | Meaning and what to do                                                                                                                                                      |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginRejected`  | error    | The appliance rejects the login or requires one. Enter the username and password that are set on the appliance in its row of the adapter settings.                          |
+| `vzugHomeMode`   | warning  | The V-ZUG-Home mode is not "Operate and display", so the appliance refuses commands and changed settings. Set it to "Operate and display" in the settings on the appliance. |
+| `displayErrors`  | warning  | The appliance shows errors on its display (`info.errors`). Look them up in the operating instructions or contact the V-ZUG service.                                         |
+| `firmwareUpdate` | info     | A firmware update is available. Install it with the button `firmware.install` or on the appliance.                                                                          |
+
+An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable`.
+
+## Messages for scripts and AI agents
+
+The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer => ...)`); none of them changes anything:
+
+- `help`: a description of the adapter, its messages and its main states for AI agents; the answer lists all commands with `write`.
+- `getHealth`: the findings of the system health (see above), e.g. `sendTo("vzug.0", "getHealth", { lang: "en" }, a => log(JSON.stringify(a)))`.
+- `diagnostics` (`{ host }`) and `searchAppliances`: used by the buttons of the settings page.
+
 ## Support status
 
 - The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
@@ -182,6 +203,8 @@ A change is sent to the appliance, then the state is confirmed with the value th
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
 - (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
+- (UncleSamSwiss) Added the message "getHealth": the system health of admin shows rejected logins, a V-ZUG-Home mode that refuses commands, errors on the display and available firmware updates (common.supportedMessages.health)
+- (UncleSamSwiss) Added the message "help": a description of all messages and the main states for AI agents (e.g. pi-agent), and common.supportedMessages.help
 
 ## License
 

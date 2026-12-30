@@ -95,6 +95,28 @@ tests.integration(path.join(__dirname, ".."), {
                     assert.ok(!text.includes(real), `${real} is not in the diagnostics`);
                 }
             });
+
+            it("answers the help message for AI agents", async function () {
+                this.timeout(10_000);
+                await harness.enableSendTo();
+                const answer = await new Promise(resolve => harness.sendTo("vzug.0", "help", {}, resolve));
+                assert.equal(typeof answer?.help, "string");
+                assert.deepEqual(answer.commands.map(c => c.command).sort(), [
+                    "diagnostics",
+                    "getHealth",
+                    "help",
+                    "searchAppliances",
+                ]);
+            });
+
+            it("answers getHealth without findings while everything is fine", async function () {
+                this.timeout(10_000);
+                await harness.enableSendTo();
+                const answer = await new Promise(resolve =>
+                    harness.sendTo("vzug.0", "getHealth", { lang: "en" }, resolve),
+                );
+                assert.deepEqual(answer, []);
+            });
         });
 
         suite("With two fake AdoraWash V4000 and a removed Appliance", getHarness => {
