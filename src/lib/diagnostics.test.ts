@@ -170,3 +170,47 @@ describe("The diagnostics message", () => {
         });
     });
 });
+
+describe("Diagnostics of Appliances with Zones", () => {
+    const fixtures = join(__dirname, "../../test/fixtures/hass-vzug");
+    let fake: FakeAppliance;
+    let manager: ApplianceManager;
+
+    afterEach(async () => {
+        manager?.stop();
+        await fake.stop();
+    });
+
+    /**
+     * Collects the diagnostics of a fixture Appliance and checks that each of the given fixture files is in it.
+     *
+     * @param appliance - Fixture folder below `hass-vzug`
+     * @param scenario - Scenario of the fake Appliance
+     * @param folders - Scenario folders whose files must all be in the report
+     */
+    async function assertCovers(appliance: string, scenario: string, folders: string[]): Promise<void> {
+        fake = new FakeAppliance(join(fixtures, appliance), scenario);
+        await fake.start();
+        manager = new ApplianceManager(createTestAdapter().port, {
+            appliances: [{ host: fake.host }],
+            intervals: INTERVALS,
+            retryDelayMs: 0,
+        });
+        const report = JSON.parse(await manager.diagnostics(fake.host)) as Report;
+        for (const folder of folders) {
+            const files = (await readdir(join(fixtures, appliance, folder))).filter(f => f !== "scenario.json");
+            for (const file of files) {
+                assert.ok(file in report.answers, `${file} is in the diagnostics`);
+            }
+        }
+        assert.deepEqual(fake.writes, []);
+    }
+
+    it("covers the modes of a fridge and wine cooler (getcmd reads)", async () => {
+        await assertCovers("combicooler-v4000", "illumination", ["default", "illumination"]);
+    });
+
+    it("covers the cooking Zones of a hob", async () => {
+        await assertCovers("cooktop-v4000", "default", ["default"]);
+    });
+});

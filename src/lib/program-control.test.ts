@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
 import { createTestAdapter, type TestAdapter } from "../../test/lib/test-adapter.ts";
 import { ApplianceManager } from "./appliance-manager.ts";
+import { ProgramControl } from "./program-control.ts";
 
 const DISH = join(__dirname, "../../test/fixtures/hass-vzug/adoradish-v6000");
 const DEVICE = "46126_182263";
@@ -306,6 +307,17 @@ describe("Program control on a washer", () => {
         } finally {
             manager.stop();
             await fake.stop();
+        }
+    });
+});
+
+describe("Which Appliance types get program control", () => {
+    it("is dishwashers, ovens, steamers and fridges, never washers, hobs or unknown types", () => {
+        for (const type of ["GS", "BO", "ST", "KS"]) {
+            assert.equal(ProgramControl.accepts(type), true, type);
+        }
+        for (const type of ["WA", "GK", ""]) {
+            assert.equal(ProgramControl.accepts(type), false, type);
         }
     });
 });

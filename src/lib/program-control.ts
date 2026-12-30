@@ -5,6 +5,7 @@
  */
 import type { AdapterPort } from "./adapter-port.ts";
 import { ApplianceError, isRecord, type ApplianceClient, type ProgramEntry } from "./appliance-client.ts";
+import { programControlAllowed } from "./hob.ts";
 import {
     draftParameters,
     programCommand,
@@ -56,12 +57,13 @@ export class ProgramControl {
     }
 
     /**
-     * Whether an Appliance type gets program control.
+     * Whether an Appliance type gets program control (program channel, send, stop, JSON command): only the
+     * types that accept programs, never washers, dryers or hobs. The one place that decides it.
      *
      * @param type - Appliance type code, e.g. `GS`
      */
     public static accepts(type: string): boolean {
-        return PROGRAM_APPLIANCE_TYPES.includes(type);
+        return programControlAllowed(type) && PROGRAM_APPLIANCE_TYPES.includes(type);
     }
 
     private get channelId(): string {

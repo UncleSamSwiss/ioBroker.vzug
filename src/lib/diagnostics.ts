@@ -8,6 +8,7 @@
  * secrets (address, credentials) with `**REDACTED**`. Only read commands are sent.
  */
 import { ApplianceError, isRecord, type ApplianceClient, type Component } from "./appliance-client.ts";
+import { ALL_MODES } from "./cooling.ts";
 import type { Translated } from "./texts.ts";
 
 /** One read command. */
@@ -55,6 +56,8 @@ export const DIAGNOSTICS_STEPS: DiagnosticsStep[] = [
         hh("getAllProgramIds"),
         hh("getProgram"),
         hh("getCategories"),
+        // Modes of fridges and wine coolers (Zones and hob cooking Zones come with getProgram)
+        ...ALL_MODES.map(mode => hh(`getcmd${mode}`)),
         // OptiDos from hh API 1.12 on
         ...["DETERGENT_A", "DETERGENT_B", "DOSAGE_A", "DOSAGE_B"].map(id => hh("getUserSettings", { id })),
         // OptiDos before hh API 1.12 (not listed in the categories)

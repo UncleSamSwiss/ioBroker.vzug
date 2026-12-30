@@ -30,6 +30,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm          |
 | `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
 | `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
+| `src/lib/hob.ts`               | Hob cooking Zones (power level, pan detection, read-only); `programControlAllowed()` (never for hobs)     |
 | `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
 | `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)        |
 | `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                     |
@@ -82,6 +83,8 @@ A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/di
 `adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances. These scenarios are made up from `running` and not recorded: `eco-zero` (`getEcoInfo` answers only zeros), `eco-months` (with `lastMonth`/`lastYear`, the format of the integration's CombairSteamer fixture), `display-errors` (`displayedErrors` `E12`, `E36`; codes are invented) and `no-extras` (eco, notifications, cloud, V-ZUG-Home mode and `hh getDeviceStatus` refused). Made up from the recorded answers for the User settings (not recorded): `display-only` (Standby with V-ZUG-Home mode 1), `ignores-writes` (writes accepted, values unchanged) and `settings-changed` (User settings after a firmware update: a category, a setting and options removed, a setting added). Also made up (see `note` in their `scenario.json`): `update-available` (idle, HHG update offered), `update-blocked` (running, update offered but not possible) and `updating` (HHG update downloading).
 
 `hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.
+
+`hass-vzug/cooktop-v4000` is a hob made up from the hob data of the Home Assistant integration's tests (no recording exists): `default` (Zone `1` on with a pan, Zone `2` off) and `off`. See its `README.md`.
 
 `adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy.
 

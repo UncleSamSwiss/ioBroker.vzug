@@ -8,6 +8,7 @@ import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
+import { HOB_ZONES } from "./hob.ts";
 import { ProgramControl } from "./program-control.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 import { UserSettings } from "./user-settings.ts";
@@ -377,7 +378,7 @@ export class ApplianceSync {
         const deviceId = this.deviceId;
         if (!this.zones && deviceId && indexZones(programs).size > 0) {
             this.zones = new ZoneFeature(this.port, this.client, deviceId, {
-                handlers: { ...COOLING_ZONES },
+                handlers: { ...COOLING_ZONES, ...HOB_ZONES },
                 extensions: [new CoolingExtension(this.client)],
             });
         }
