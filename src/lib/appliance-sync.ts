@@ -454,6 +454,7 @@ export class ApplianceSync {
             this.zones = new ZoneFeature(this.port, this.client, deviceId, {
                 handlers: { ...COOLING_ZONES, ...HOB_ZONES, ...OVEN_ZONES },
                 extensions: cooling ? [new CoolingExtension(this.client)] : [],
+                hhApiVersion: this.meta?.hhApiVersion,
             });
         }
         await this.zones?.update(programs);

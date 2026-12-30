@@ -184,20 +184,20 @@ Each cooking zone of a hob is a channel `zones.<zone>`; the appliance numbers th
 
 The cooking chamber (e.g. `zones.cookingChamber1`), the kitchen timer (e.g. `zones.countdown1`) and the warming drawer (e.g. `zones.warmingDrawer1`) are zones of their own. The temperatures only have values while a program runs.
 
-| State                                                         | Type    | Description                                                                                         |
-| ------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `zones.<chamber>.temperature` / `targetTemperature`           | number  | Cavity temperature and the program's target temperature (°C)                                        |
-| `zones.<chamber>.probeTemperature` / `probeTargetTemperature` | number  | Food probe temperature and its target (°C)                                                          |
-| `zones.<chamber>.probeInserted`                               | boolean | Whether the food probe is inserted                                                                  |
-| `zones.<chamber>.preheatStatus`                               | string  | Preheating as the appliance reports it (e.g. `inactive`)                                            |
-| `zones.<chamber>.doorOpen` / `doorStatus`                     | various | Whether the door is open, and the door status (`open`, `closed`, `locked`)                          |
-| `zones.<chamber>.light`                                       | boolean | Oven light, switchable                                                                              |
-| `zones.<zone>.status` / `remaining`                           | various | Status of the zone's program (`idle`, `selected`, `active`, …) and the minutes left                 |
-| `zones.<zone>.stop`                                           | button  | Stops the program of this zone only (cooking chamber, warming drawer); the other zones keep running |
-| `zones.<timer>.duration`                                      | number  | Minutes left on the kitchen timer; write a number of minutes to start it, 0 to stop it              |
-| `zones.<timer>.ringing`                                       | boolean | The kitchen timer ran out and rings                                                                 |
-| `zones.<drawer>.duration`                                     | number  | How long the warming drawer runs on the next start (minutes, within the appliance's range)          |
-| `zones.<drawer>.start`                                        | button  | Starts the warming drawer with that duration                                                        |
+| State                                                         | Type    | Description                                                                                             |
+| ------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `zones.<chamber>.temperature` / `targetTemperature`           | number  | Cavity temperature and the program's target temperature (°C)                                            |
+| `zones.<chamber>.probeTemperature` / `probeTargetTemperature` | number  | Food probe temperature and its target (°C)                                                              |
+| `zones.<chamber>.probeInserted`                               | boolean | Whether the food probe is inserted                                                                      |
+| `zones.<chamber>.preheatStatus`                               | string  | Preheating as the appliance reports it (e.g. `inactive`)                                                |
+| `zones.<chamber>.doorOpen` / `doorStatus`                     | various | Whether the door is open, and the door status (`open`, `closed`, `locked`)                              |
+| `zones.<chamber>.light`                                       | boolean | Oven light, switchable                                                                                  |
+| `zones.<zone>.status` / `remaining`                           | various | Status of the zone's program (`idle`, `selected`, `active`, …) and the minutes left                     |
+| `zones.<zone>.stop`                                           | button  | Stops the program of this zone only (cooking chamber, warming drawer); the other zones keep running     |
+| `zones.<timer>.duration`                                      | number  | Minutes left on the kitchen timer; write a number of minutes to start it, 0 to stop it                  |
+| `zones.<timer>.ringing`                                       | boolean | The kitchen timer ran out and rings                                                                     |
+| `zones.<drawer>.duration`                                     | number  | How long the warming drawer runs on the next start (minutes, in the appliance's range; from hh API 1.5) |
+| `zones.<drawer>.start`                                        | button  | Starts the warming drawer with that duration (hh API 1.5 and later)                                     |
 
 Fridges with a kitchen timer get the same `duration` and `ringing` states. Ovens and steamers also get the program folders (see below): **send** (and **start**, if Remote start is allowed) selects the program in the cooking chamber with its draft temperature and duration (in seconds) and is refused while the cooking chamber runs a program.
 

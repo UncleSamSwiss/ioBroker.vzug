@@ -5,6 +5,7 @@ const { FakeAppliance } = require("./lib/fake-appliance.ts");
 
 const V4000 = path.join(__dirname, "fixtures/adorawash-v4000");
 const DISH = path.join(__dirname, "fixtures/hass-vzug/adoradish-v6000");
+const STEAMER = path.join(__dirname, "fixtures/hass-vzug/combairsteamer-v6000");
 
 // Run integration tests - See https://github.com/ioBroker/testing for a detailed explanation and further options
 tests.integration(path.join(__dirname, ".."), {
@@ -278,6 +279,47 @@ tests.integration(path.join(__dirname, ".."), {
                     fake.writes.map(w => JSON.parse(w.value ?? "{}")).map(v => v.id ?? v.status),
                     [50, "active"],
                 );
+            });
+        });
+
+        suite("With a fake CombairSteamer V6000 (oven)", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(STEAMER, "idle");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("creates the Zones and switches the oven light", async function () {
+                this.timeout(60_000);
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                instance.native.appliances = [{ host: fake.host }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const device = "vzug.0.40695_200742";
+                for (const zone of ["cookingChamber1", "countdown1", "warmingDrawer1"]) {
+                    const channel = await harness.objects.getObjectAsync(`${device}.zones.${zone}`);
+                    assert.equal(channel?.type, "channel", zone);
+                }
+                const drawer = await harness.states.getStateAsync(`${device}.zones.warmingDrawer1.duration`);
+                assert.equal(drawer?.val, 120);
+
+                await harness.states.setStateAsync(`${device}.zones.cookingChamber1.light`, { val: true, ack: false });
+                for (let i = 0; i < 50 && fake.writes.length === 0; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                assert.equal(fake.writes[0]?.command, "setProgram");
+                assert.deepEqual(JSON.parse(fake.writes[0]?.value ?? "{}"), { zone: "cookingChamber1", light: true });
             });
         });
     },

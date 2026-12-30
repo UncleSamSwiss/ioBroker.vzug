@@ -293,6 +293,14 @@ describe("ApplianceManager with a CombairSteamer V6000 (oven and steamer)", () =
             assert.equal(value("zones.warmingDrawer1.status"), "active");
             assert.equal(value("zones.warmingDrawer1.remaining"), 50);
         });
+
+        it("has no duration and no start before hh API 1.5, but its status and stop", async () => {
+            await start("hh-1.4");
+            assert.equal(t.object(`${DEVICE}.zones.warmingDrawer1.duration`), undefined);
+            assert.equal(t.object(`${DEVICE}.zones.warmingDrawer1.start`), undefined);
+            assert.equal(shape("zones.warmingDrawer1.stop").role, "button.stop");
+            assert.equal(value("zones.warmingDrawer1.status"), "idle");
+        });
     });
 
     describe("programs", () => {

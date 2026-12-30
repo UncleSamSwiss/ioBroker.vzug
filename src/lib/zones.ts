@@ -88,6 +88,8 @@ export interface ZoneContext {
     temperatureUnit: string;
     /** Whether the Appliance has fridge or freezer Zones (its kitchen timer is set differently). */
     cooling: boolean;
+    /** Version of the Appliance's `hh` API, if it reports one. */
+    hhApiVersion: string | undefined;
     /**
      * Changes values of a Zone: `setProgram {"zone":<zone>, …values}`.
      *
@@ -123,10 +125,14 @@ export interface ZoneExtension {
     channels(zones: Map<string, ProgramEntry>, context: ZoneContext): Map<string, DynamicChannel>;
 }
 
+/** What the Zones of an Appliance consist of. */
 export interface ZoneFeatureOptions {
     /** One handler per Zone kind; Zones of other kinds get no channel. */
     handlers: Partial<Record<ZoneKind, ZoneHandler>>;
+    /** Appliance-wide parts. */
     extensions?: ZoneExtension[];
+    /** Version of the Appliance's `hh` API, if it reports one. */
+    hhApiVersion?: string;
 }
 
 /** Keeps the Zones (and the extensions) of one Appliance in sync. */
@@ -173,6 +179,7 @@ export class ZoneFeature {
         const context: ZoneContext = {
             temperatureUnit: this.extensions.map(e => e.temperatureUnit?.()).find(u => u !== undefined) ?? "°C",
             cooling: [...zones].some(([zone, entry]) => ["fridge", "freezer"].includes(zoneKind(zone, entry))),
+            hhApiVersion: this.options.hhApiVersion,
             setZone: async (zone, values) => {
                 await this.client.commandText("hh", "setProgram", { value: { zone, ...values } });
             },

@@ -18,3 +18,4 @@ preheating, food probe), `countdown1` (kitchen timer) and `warmingDrawer1`.
 - `selected`: hot air sent to the cooking chamber, waiting to be started at the Appliance.
 - `ringing`: the kitchen timer ran out (status `idle`, 0 s left), door open.
 - `standby`: like `idle`, every write refused with 404 (display off).
+- `hh-1.4`: like `idle` with hh API 1.4.0 (the warming drawer has no duration and no start).

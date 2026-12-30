@@ -3,6 +3,7 @@
  * kitchen timer and the warming drawer, each a Zone of its own (`zones.cookingChamber1`, `zones.countdown1`,
  * `zones.warmingDrawer1`). Values of the cooking chamber only show while a program runs.
  */
+import { versionAtLeast } from "./api-version.ts";
 import type { ProgramEntry } from "./appliance-client.ts";
 import type { DynamicChannel, DynamicState } from "./dynamic-objects.ts";
 import { OVEN_TEXTS } from "./oven-texts.ts";
@@ -238,8 +239,14 @@ const warmingDrawer: ZoneHandler = (zone: string, entry: ProgramEntry, context: 
     const max = Math.max(min, minutes(duration?.max, 720));
     const def = Math.min(max, Math.max(min, minutes(duration?.set, 120)));
     const settingId = `zones.${zone}.duration`;
+    const name = numbered(OVEN_TEXTS.warmingDrawer, zone.replace(/^\D+/, "") || "1");
+    // like the Home Assistant integration: the warming drawer can be started over the network from hh API 1.5
+    // (an unknown version is tried)
+    if (!versionAtLeast(context.hhApiVersion, [1, 5], "new")) {
+        return { name, states: { stop: stopButton(zone, context), ...programStates(entry) } };
+    }
     return {
-        name: numbered(OVEN_TEXTS.warmingDrawer, zone.replace(/^\D+/, "") || "1"),
+        name,
         states: {
             duration: {
                 common: {
