@@ -25,6 +25,10 @@ V-ZUG is a trademark of V-ZUG AG. This adapter is not made, endorsed or supporte
 
 Add one row per appliance with its **IP address or host name**, for example `192.168.1.20`. You can add a port (`192.168.1.20:8080`) if the appliance is reached through a proxy. Give the appliance a fixed IP address in your router so that it doesn't change.
 
+One instance handles any number of appliances; each one is polled on its own, so a slow or switched-off appliance doesn't delay the others. When you remove a row, the adapter deletes that appliance's device and all its states at the next start. The device of an appliance that is only switched off is kept, with its last values.
+
+If the appliance requires a login, also enter its **username** and **password**; leave both empty otherwise. The adapter logs in with HTTP digest authentication, and the password is stored encrypted. If the appliance rejects the login, the adapter logs an error once ("check username and password") and shows the appliance as not reachable until the login works. Logging in has been built from the Home Assistant V-ZUG integration and not yet tested with a real appliance that requires a login: if you own one, please report whether it works in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
+
 ### Polling intervals
 
 | Setting         | Default    | Minimum    | Used when                                 |
@@ -41,48 +45,49 @@ The next poll starts only after the current one has finished, so polls never ove
 
 Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything.
 
-| State                | Type    | Description                                                         |
-| -------------------- | ------- | ------------------------------------------------------------------- |
-| `info.model`         | string  | Model, e.g. `AdoraWash V4000`                                       |
-| `info.type`          | string  | Appliance type code, e.g. `WA` (washer), `GS` (dishwasher)          |
-| `info.serial`        | string  | Serial number                                                       |
-| `info.articleNumber` | string  | Article number                                                      |
-| `info.reachable`     | boolean | Whether the appliance answered the last poll                        |
-| `info.refresh`       | button  | Reads all values from the appliance now                             |
-| `status.program`     | string  | Name of the running program, empty when idle                        |
-| `status.statusText`  | string  | Status text of the appliance, e.g. "Final spin"                     |
-| `status.state`       | string  | `idle`, `running` or `finished`                                     |
-| `status.endTime`     | number  | End time of the running program (timestamp in ms), `null` when idle |
-| `status.remaining`   | number  | Remaining time in minutes, `null` when idle                         |
-| `status.addWash`     | boolean | Washers: whether laundry can still be added                         |
-| `status.hygiene`     | boolean | Washers: whether the hygiene option is active                       |
+| State                       | Type    | Description                                                                                   |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `info.model`                | string  | Model, e.g. `AdoraWash V4000`                                                                 |
+| `info.type`                 | string  | Appliance type code, e.g. `WA` (washer), `GS` (dishwasher)                                    |
+| `info.serial`               | string  | Serial number                                                                                 |
+| `info.articleNumber`        | string  | Article number                                                                                |
+| `info.reachable`            | boolean | Whether the appliance answered the last poll                                                  |
+| `info.refresh`              | button  | Reads all values from the appliance now                                                       |
+| `info.lastNotification`     | string  | Text of the last push notification, e.g. "Program 40°C finished – energy 0.9 kWh, water 70 ℓ" |
+| `info.lastNotificationTime` | number  | Time of the last push notification (timestamp in ms)                                          |
+| `info.cloudStatus`          | string  | Connection to the V-ZUG cloud, e.g. `connected`, or `disabled`                                |
+| `info.vzugHomeMode`         | number  | V-ZUG-Home mode: `0` off, `1` display only, `2` operate and display                           |
+| `info.errors`               | string  | Errors shown on the appliance's display, separated by commas; empty without errors            |
+| `info.problem`              | boolean | `true` while the display shows an error                                                       |
+| `status.program`            | string  | Name of the running program, empty when idle                                                  |
+| `status.statusText`         | string  | Status text of the appliance, e.g. "Final spin"                                               |
+| `status.state`              | string  | `idle`, `running` or `finished`                                                               |
+| `status.endTime`            | number  | End time of the running program (timestamp in ms), `null` when idle                           |
+| `status.remaining`          | number  | Remaining time in minutes, `null` when idle                                                   |
+| `status.addWash`            | boolean | Washers: whether laundry can still be added                                                   |
+| `status.hygiene`            | boolean | Washers: whether the hygiene option is active                                                 |
+| `eco.waterTotal`            | number  | Water used in total (l)                                                                       |
+| `eco.waterAverage`          | number  | Average water per program (l)                                                                 |
+| `eco.waterProgram`          | number  | Water of the last program (l)                                                                 |
+| `eco.energyTotal`           | number  | Energy used in total (kWh)                                                                    |
+| `eco.energyAverage`         | number  | Average energy per program (kWh)                                                              |
+| `eco.energyProgram`         | number  | Energy of the last program (kWh)                                                              |
+| `eco.energyLastMonth`       | number  | Energy of the last month (kWh), only where the appliance reports it                           |
+| `eco.energyLastYear`        | number  | Energy of the last year (kWh), only where the appliance reports it                            |
 
 `status.state` changes to `finished` when the remaining time reaches zero, even though the appliance still reports the program (for example while a washer loosens the laundry until the door is opened). Use it in scripts to get notified when a program is done.
 
-`info.connection` of the instance is `true` only while every configured appliance is reachable.
+`info.connection` of the instance is `true` only while every configured appliance is reachable. An unreachable appliance keeps its last values; the problem is logged once (not on every poll), and the reconnection is logged as info.
 
-### Programs
+The `eco.*` states are created for the values the appliance reports (a dishwasher or oven may report only energy). The appliance updates its totals when a program ends; the adapter writes them whenever they change, so you can chart them with a history adapter. An answer with only zeros, which some appliances send now and then, is ignored.
 
-Dishwashers, ovens, steamers and other appliances that accept programs over the network get a `program` channel. Washers, dryers and hobs don't: they refuse program selection over the network.
 
-| State                           | Type    | Description                                                                                                         |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `program.<id>`                  | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language        |
-| `program.<id>.<parameter>`      | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
-| `program.<id>.send`             | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
-| `program.<id>.reset`            | button  | Sets the draft parameters back to the appliance's defaults                                                          |
-| `program.stop`                  | button  | Ends the running program or clears the selected program                                                             |
-| `program.command`               | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
-| `status.selectedProgram`        | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
 
-The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0. After **send**, the appliance waits for you to start the program at the appliance.
+### Support status
 
-Program names come from the program table of the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug) (MIT License, Copyright (c) 2023 Simon Berger), translated into all ioBroker languages. Programs the table doesn't know are named by the appliance or "Program `<id>`".
+The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 
-## Support status
-
-- **Washers**: tested on a real AdoraWash V4000.
-- **Dishwashers, program control**: built only from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`) and not yet tested on a real appliance. If you own one, please try it and report what works and what doesn't in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues), with the diagnostics of your appliance.
+Program control (dishwashers) is built only from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`) and has not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
 
 ## Changelog
 
@@ -95,6 +100,9 @@ Program names come from the program table of the Home Assistant integration [has
 
 - (UncleSamSwiss) initial release
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
+- (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
+- (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
+- (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) Dishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program
 
 ## License

@@ -83,6 +83,7 @@
         "intervalSettings": 60,
         "intervalFirmware": 6
     },
+    "protectedNative": ["appliances"],
     "objects": [],
     "instanceObjects": [
         {

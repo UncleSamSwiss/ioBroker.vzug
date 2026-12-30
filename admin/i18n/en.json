@@ -7,5 +7,8 @@
     "Idle": "Idle",
     "Unreachable": "Unreachable",
     "User settings": "User settings",
-    "Firmware": "Firmware"
+    "Firmware": "Firmware",
+    "Username": "Username",
+    "Only if the appliance requires a login": "Only if the appliance requires a login",
+    "Password": "Password"
 }

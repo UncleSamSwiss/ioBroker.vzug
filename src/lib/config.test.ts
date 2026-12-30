@@ -43,4 +43,23 @@ describe("adapter config", () => {
         });
         assert.deepEqual(options.appliances, [{ host: "192.168.1.20:8080" }]);
     });
+
+    it("passes username and the decrypted password of an Appliance", () => {
+        const options = managerOptionsFromConfig(
+            {
+                ...DEFAULTS,
+                appliances: [{ host: "192.168.1.20", username: " admin ", password: "encrypted:pw" }],
+            },
+            value => value.replace(/^encrypted:/, ""),
+        );
+        assert.deepEqual(options.appliances, [{ host: "192.168.1.20", username: "admin", password: "pw" }]);
+    });
+
+    it("passes no login when the username is empty", () => {
+        const options = managerOptionsFromConfig(
+            { ...DEFAULTS, appliances: [{ host: "192.168.1.20", username: "", password: "" }] },
+            () => assert.fail("nothing to decrypt"),
+        );
+        assert.deepEqual(options.appliances, [{ host: "192.168.1.20" }]);
+    });
 });
