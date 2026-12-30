@@ -45,6 +45,21 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(state?.val, "running");
                 assert.equal(state?.ack, true);
             });
+
+            it("answers the network search of the settings page", async function () {
+                this.timeout(30_000);
+                // the adapter still runs from the test above; the search goes into the real networks of this host
+                const start = Date.now();
+                const answer = await new Promise(resolve =>
+                    harness.sendTo("vzug.0", "searchAppliances", { appliances: [{ host: fake.host }] }, resolve),
+                );
+
+                assert.ok(Date.now() - start < 15_000, "the search answers within its time limit");
+                assert.ok(
+                    ["searchFound", "searchNothingFound"].includes(answer.result),
+                    `unexpected answer ${JSON.stringify(answer)}`,
+                );
+            });
         });
 
         suite("With two fake AdoraWash V4000 and a removed Appliance", getHarness => {
