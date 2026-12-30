@@ -42,7 +42,7 @@ The search only finds appliances in the same network as the ioBroker host (broad
 | Program running | 30 seconds | 10 seconds | a program is running or finished          |
 | Idle            | 60 seconds | 10 seconds | no program is running                     |
 | Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
-| User settings   | 60 minutes | 5 minutes  | reading the user settings (coming soon)   |
+| User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
 | Firmware        | 6 hours    | 1 hour     | checking the firmware (coming soon)       |
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
@@ -51,25 +51,61 @@ The next poll starts only after the current one has finished, so polls never ove
 
 Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything.
 
-| State                | Type    | Description                                                         |
-| -------------------- | ------- | ------------------------------------------------------------------- |
-| `info.model`         | string  | Model, e.g. `AdoraWash V4000`                                       |
-| `info.type`          | string  | Appliance type code, e.g. `WA` (washer), `GS` (dishwasher)          |
-| `info.serial`        | string  | Serial number                                                       |
-| `info.articleNumber` | string  | Article number                                                      |
-| `info.reachable`     | boolean | Whether the appliance answered the last poll                        |
-| `info.refresh`       | button  | Reads all values from the appliance now                             |
-| `status.program`     | string  | Name of the running program, empty when idle                        |
-| `status.statusText`  | string  | Status text of the appliance, e.g. "Final spin"                     |
-| `status.state`       | string  | `idle`, `running` or `finished`                                     |
-| `status.endTime`     | number  | End time of the running program (timestamp in ms), `null` when idle |
-| `status.remaining`   | number  | Remaining time in minutes, `null` when idle                         |
-| `status.addWash`     | boolean | Washers: whether laundry can still be added                         |
-| `status.hygiene`     | boolean | Washers: whether the hygiene option is active                       |
+| State                       | Type    | Description                                                                                   |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `info.model`                | string  | Model, e.g. `AdoraWash V4000`                                                                 |
+| `info.type`                 | string  | Appliance type code, e.g. `WA` (washer), `GS` (dishwasher)                                    |
+| `info.serial`               | string  | Serial number                                                                                 |
+| `info.articleNumber`        | string  | Article number                                                                                |
+| `info.reachable`            | boolean | Whether the appliance answered the last poll                                                  |
+| `info.refresh`              | button  | Reads all values from the appliance now                                                       |
+| `info.lastNotification`     | string  | Text of the last push notification, e.g. "Program 40°C finished – energy 0.9 kWh, water 70 ℓ" |
+| `info.lastNotificationTime` | number  | Time of the last push notification (timestamp in ms)                                          |
+| `info.cloudStatus`          | string  | Connection to the V-ZUG cloud, e.g. `connected`, or `disabled`                                |
+| `info.vzugHomeMode`         | number  | V-ZUG-Home mode: `0` off, `1` display only, `2` operate and display                           |
+| `info.errors`               | string  | Errors shown on the appliance's display, separated by commas; empty without errors            |
+| `info.problem`              | boolean | `true` while the display shows an error                                                       |
+| `status.program`            | string  | Name of the running program, empty when idle                                                  |
+| `status.statusText`         | string  | Status text of the appliance, e.g. "Final spin"                                               |
+| `status.state`              | string  | `idle`, `running` or `finished`                                                               |
+| `status.endTime`            | number  | End time of the running program (timestamp in ms), `null` when idle                           |
+| `status.remaining`          | number  | Remaining time in minutes, `null` when idle                                                   |
+| `status.addWash`            | boolean | Washers: whether laundry can still be added                                                   |
+| `status.hygiene`            | boolean | Washers: whether the hygiene option is active                                                 |
+| `eco.waterTotal`            | number  | Water used in total (l)                                                                       |
+| `eco.waterAverage`          | number  | Average water per program (l)                                                                 |
+| `eco.waterProgram`          | number  | Water of the last program (l)                                                                 |
+| `eco.energyTotal`           | number  | Energy used in total (kWh)                                                                    |
+| `eco.energyAverage`         | number  | Average energy per program (kWh)                                                              |
+| `eco.energyProgram`         | number  | Energy of the last program (kWh)                                                              |
+| `eco.energyLastMonth`       | number  | Energy of the last month (kWh), only where the appliance reports it                           |
+| `eco.energyLastYear`        | number  | Energy of the last year (kWh), only where the appliance reports it                            |
 
 `status.state` changes to `finished` when the remaining time reaches zero, even though the appliance still reports the program (for example while a washer loosens the laundry until the door is opened). Use it in scripts to get notified when a program is done.
 
 `info.connection` of the instance is `true` only while every configured appliance is reachable. An unreachable appliance keeps its last values; the problem is logged once (not on every poll), and the reconnection is logged as info.
+
+The `eco.*` states are created for the values the appliance reports (a dishwasher or oven may report only energy). The appliance updates its totals when a program ends; the adapter writes them whenever they change, so you can chart them with a history adapter. An answer with only zeros, which some appliances send now and then, is ignored.
+
+### User settings
+
+Every setting of the appliance's own settings menu is a state below `settings.<category>.<command>`, for example `settings.settings.spinningXat`. The IDs are the appliance's raw keys, so they never change; the names and options are in the appliance's display language.
+
+| Setting type on the appliance | State                                          |
+| ----------------------------- | ---------------------------------------------- |
+| On/off                        | `boolean` switch                               |
+| Choice                        | `string` dropdown with the appliance's options |
+| Range                         | `number` with the appliance's min and max      |
+| Status text                   | read-only `string`                             |
+| Action (e.g. "clear")         | button that sends the action to the appliance  |
+
+A change you make is sent to the appliance and then confirmed with the value the appliance really has. If the appliance refuses the change, because it is in standby (display off) or its V-ZUG-Home mode doesn't allow control, the adapter logs a warning ("switch the appliance on and try again") and sets the state back to the appliance's value. The change is not queued: make it again once the appliance is on.
+
+The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
+
+### Support status
+
+The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 
 ## Changelog
 
@@ -83,8 +119,10 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 - (UncleSamSwiss) initial release
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
 - (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
+- (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number
+- (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 
 ## License
 
