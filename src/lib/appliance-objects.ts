@@ -4,7 +4,7 @@
 import { APPLIANCE_TYPES, PROGRAM_STATES, TEXTS } from "./texts.ts";
 
 /** Common part of a state object, without `name`. */
-type StateDefinition = Omit<ioBroker.StateCommon, "name"> & { name: ioBroker.StringOrTranslated };
+export type StateDefinition = Omit<ioBroker.StateCommon, "name"> & { name: ioBroker.StringOrTranslated };
 
 export interface ChannelDefinition {
     id: string;

@@ -3,9 +3,11 @@
  * Appliance's answers into objects and state values, and handles commands (`ack: false`) for its states.
  */
 import type { AdapterPort, Timer } from "./adapter-port.ts";
-import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance-client.ts";
+import { ApplianceClient, ApplianceError, type ApplianceMeta, type ProgramEntry } from "./appliance-client.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
+import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
+import { indexZones, ZoneFeature } from "./zones.ts";
 
 /** Time between two polls, in milliseconds, depending on what the Appliance does. */
 export interface PollIntervals {
@@ -49,6 +51,7 @@ export class ApplianceSync {
     private polling: Promise<void> | undefined;
     private pollAgain = false;
     private stopped = false;
+    private zones: ZoneFeature | undefined;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
@@ -109,6 +112,9 @@ export class ApplianceSync {
             return true;
         }
         const relative = id.slice(this.port.namespace.length + 1);
+        if (this.zones && (await this.zones.handleStateChange(relative.slice(deviceId.length + 1), state))) {
+            return true;
+        }
         if (relative === `${deviceId}.info.refresh`) {
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
             await this.refresh();
@@ -177,6 +183,7 @@ export class ApplianceSync {
             const status = deriveProgramStatus(device, programs);
             await this.writeStatus(status, fetchedAt);
             this.lastStatus = status;
+            await this.updateZones(programs);
             await this.setReachable(true);
         } catch (e) {
             if (this.stopped) {
@@ -188,6 +195,22 @@ export class ApplianceSync {
                 this.logOnce("error", `Updating the Appliance at ${this.host} failed: ${String(e)}`);
             }
         }
+    }
+
+    /**
+     * Creates the Zone objects when the Appliance first reports Zones, and updates them.
+     *
+     * @param programs - Answer of `hh getProgram`
+     */
+    private async updateZones(programs: ProgramEntry[]): Promise<void> {
+        const deviceId = this.deviceId;
+        if (!this.zones && deviceId && indexZones(programs).size > 0) {
+            this.zones = new ZoneFeature(this.port, this.client, deviceId, {
+                handlers: { ...COOLING_ZONES },
+                extensions: [new CoolingExtension(this.client)],
+            });
+        }
+        await this.zones?.update(programs);
     }
 
     private async setReachable(reachable: boolean, reason = ""): Promise<void> {
