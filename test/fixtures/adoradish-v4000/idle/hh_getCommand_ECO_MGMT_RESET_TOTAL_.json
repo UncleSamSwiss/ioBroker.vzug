@@ -1,0 +1,1 @@
+{"type":"action","description":"Wollen Sie die Verbrauchsstatistiken zurücksetzen?","command":"ECO_MGMT_RESET_TOTAL","value":"JA","refresh":["ECO_MGMT_ENERGY_TOTAL","ECO_MGMT_WATER_TOTAL"],"alterable":true}

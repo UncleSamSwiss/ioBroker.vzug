@@ -1,0 +1,1 @@
+{"type":"selection","description":"Wasserhärte","command":"WATER_HARDNESS","value":"26-30 °fH","options":["0-5 °fH","6-10 °fH","11-15 °fH","16-20 °fH","21-25 °fH","26-30 °fH","31-35 °fH","36-40 °fH","41-50 °fH","51-60 °fH","61-70 °fH","71-80 °fH","81-120 °fH"],"alterable":true}

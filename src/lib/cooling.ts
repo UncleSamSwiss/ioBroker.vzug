@@ -152,7 +152,8 @@ const SWITCH_MODES: Partial<Record<Mode, { id: string; name: ioBroker.Translated
     SilentPlusMode: { id: "silentPlus", name: ZONE_TEXTS.silentPlus, role: "switch.mode.silent" },
     MonoFridgeMode: { id: "monoFridge", name: ZONE_TEXTS.monoFridge, role: "switch.setting" },
 };
-const ALL_MODES: Mode[] = [
+/** All modes, in the order they are read. */
+export const ALL_MODES: Mode[] = [
     "HolidayMode",
     "SilentPlusMode",
     "MonoFridgeMode",

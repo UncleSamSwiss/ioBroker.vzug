@@ -1,0 +1,1 @@
+{"type":"selection","description":"Wasserhärteeinheit","command":"WATER_HARDNESS_UNIT","value":"°fH","options":["°fH","°dH"],"refresh":["WATER_HARDNESS"],"alterable":true}

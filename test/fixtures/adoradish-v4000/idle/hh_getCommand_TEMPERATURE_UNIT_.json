@@ -1,0 +1,1 @@
+{"type":"selection","description":"Temperatureinheit","command":"TEMPERATURE_UNIT","value":"°C","options":["°C","°F"],"alterable":true}

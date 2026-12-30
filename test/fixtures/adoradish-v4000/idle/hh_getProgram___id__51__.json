@@ -1,0 +1,1 @@
+[{"id":51,"name":"Automatik","status":"idle","starttime":{"min":0,"max":86400,"step":600},"energySaving":{"options":[true,false]},"optiStart":{"options":[true,false]},"partialload":{"options":[true,false]},"rinsePlus":{"options":[true,false]},"dryPlus":{"options":[true,false]},"stepIds":[82,81,79,78,76,77,74,72,71,70]}]
