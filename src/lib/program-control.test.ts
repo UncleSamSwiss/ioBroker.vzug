@@ -44,6 +44,22 @@ describe("Program control on an AdoraDish V6000", () => {
         await fake.stop();
     });
 
+    it("doesn't clear the option lists again when the Programs are read again unchanged", async () => {
+        const m = await startManager();
+        const cleared: string[] = [];
+        const extend = t.port.extendObjectAsync;
+        t.port.extendObjectAsync = (id, obj) => {
+            if (obj.common && "states" in obj.common && obj.common.states === null) {
+                cleared.push(id);
+            }
+            return extend(id, obj);
+        };
+        const { id, state } = await t.userWrites(`${DEVICE}.info.refresh`, true);
+        await m.handleStateChange(id, state);
+        assert.deepEqual(cleared, []);
+        assert.equal(Object.keys(common(`${DEVICE}.status.selectedProgram`).states ?? {}).length, 21);
+    });
+
     it("creates one folder per program, named in all languages", async () => {
         await startManager();
         assert.equal(t.object(PROGRAM)?.type, "channel");

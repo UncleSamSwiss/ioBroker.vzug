@@ -58,7 +58,7 @@ export interface UserSetting {
 }
 
 /** Keys of `common` that the settings tree manages (others are kept). */
-const MANAGED_KEYS = ["name", "type", "role", "read", "write", "min", "max", "step"] as const;
+const MANAGED_KEYS = ["name", "type", "role", "read", "write", "min", "max", "step", "unit", "def"] as const;
 
 /**
  * Parses an answer of `getCommand`.

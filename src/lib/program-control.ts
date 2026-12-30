@@ -7,6 +7,7 @@ import type { AdapterPort } from "./adapter-port.ts";
 import { versionAtLeast } from "./api-version.ts";
 import { ApplianceError, isRecord, type ApplianceClient, type ProgramEntry } from "./appliance-client.ts";
 import { programControlAllowed } from "./hob.ts";
+import { updateStateCommon } from "./user-settings.ts";
 import {
     draftParameters,
     programCommand,
@@ -274,11 +275,17 @@ export class ProgramControl {
     private async syncParameter(id: string, parameter: DraftParameter): Promise<void> {
         const native = { default: parameter.defaultValue };
         await this.port.setObjectNotExistsAsync(id, { type: "state", common: parameter.common, native });
-        if (parameter.common.states) {
-            // replace the list instead of merging the old options into it
-            await this.port.extendObjectAsync(id, { common: { states: null } });
+        const existing = await this.port.getObjectAsync(id);
+        // only what changed, and an option list is replaced instead of merged
+        await updateStateCommon(
+            this.port,
+            id,
+            (existing?.common ?? {}) as Partial<ioBroker.StateCommon>,
+            parameter.common,
+        );
+        if (JSON.stringify(existing?.native?.default) !== JSON.stringify(native.default)) {
+            await this.port.extendObjectAsync(id, { native });
         }
-        await this.port.extendObjectAsync(id, { common: parameter.common, native });
         const current = await this.port.getStateAsync(id);
         const value =
             current?.val === null || current?.val === undefined
@@ -296,8 +303,10 @@ export class ProgramControl {
             states[String(program.id)] = program.reportedName || (typeof name === "string" ? name : name.en);
         }
         const id = `${this.options.deviceId}.status.selectedProgram`;
-        await this.port.extendObjectAsync(id, { common: { states: null } });
-        await this.port.extendObjectAsync(id, { common: { states } });
+        const existing = await this.port.getObjectAsync(id);
+        if (existing?.type === "state") {
+            await updateStateCommon(this.port, id, existing.common, { ...existing.common, states });
+        }
     }
 
     private async draftValues(program: ProgramInfo): Promise<Record<string, DraftValue>> {
