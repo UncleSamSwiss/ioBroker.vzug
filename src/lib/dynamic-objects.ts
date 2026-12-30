@@ -141,6 +141,11 @@ export class DynamicObjects {
         } catch (e) {
             this.port.log.debug(`Reading the Appliance after changing ${id} failed: ${String(e)}`);
         }
+        if (state.common.role.startsWith("button")) {
+            // a button has no value on the Appliance: confirm that the press was handled
+            await this.port.setStateAsync(this.full(id), { val, ack: true });
+            return true;
+        }
         await this.confirm(id);
         return true;
     }

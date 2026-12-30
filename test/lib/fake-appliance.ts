@@ -272,7 +272,8 @@ export class FakeAppliance {
      * Changes the answers of later reads like the Appliance does after an accepted write:
      * - `setcmd<Name>` with a value: `getcmd<Name>` answers that value.
      * - `setProgram` with `{"zone":…, <key>: "<number>"}`: `set` of that key of the Zone in `getProgram` becomes
-     *   the number; for timed functions (every key except `temp`, whose `act` is measured) `act` too.
+     *   the number (or the boolean, e.g. `light`); for every key except `temp` (whose `act` is measured) `act`
+     *   too. `status` and `id` replace the Zone's own `status` and `id`.
      *
      * @param folders - Scenario folders
      * @param component - `ai` or `hh`
@@ -306,13 +307,21 @@ export class FakeAppliance {
         }
         for (const [key, raw] of Object.entries(change)) {
             const current = entry[key];
-            if (key === "zone" || typeof current !== "object" || current === null) {
+            if (key === "zone") {
+                continue;
+            }
+            if (key === "status" || key === "id") {
+                entry[key] = raw;
+                continue;
+            }
+            if (typeof current !== "object" || current === null) {
                 continue;
             }
             const parameter = current as Record<string, unknown>;
-            parameter.set = Number(raw);
+            const next = typeof raw === "boolean" ? raw : Number(raw);
+            parameter.set = next;
             if (key !== "temp") {
-                parameter.act = Number(raw);
+                parameter.act = next;
             }
         }
         this.remembered.set(fileName, JSON.stringify(entries));

@@ -213,4 +213,8 @@ describe("Diagnostics of Appliances with Zones", () => {
     it("covers the cooking Zones of a hob", async () => {
         await assertCovers("cooktop-v4000", "default", ["default"]);
     });
+
+    it("covers the Zones and Programs of an oven and steamer", async () => {
+        await assertCovers("combairsteamer-v6000", "idle", ["idle"]);
+    });
 });

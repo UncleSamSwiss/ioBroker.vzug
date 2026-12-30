@@ -31,6 +31,8 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
 | `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
 | `src/lib/hob.ts`               | Hob cooking Zones (power level, pan detection, read-only); `programControlAllowed()` (never for hobs)     |
+| `src/lib/oven.ts`              | Oven/steamer Zones: cooking chamber (temperatures, probe, door, light, stop), kitchen timer, warming drawer |
+| `src/lib/oven-texts.ts`        | Translated names of the oven, timer and warming drawer objects                                            |
 | `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
 | `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)        |
 | `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                     |
@@ -85,6 +87,8 @@ A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/di
 `hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.
 
 `hass-vzug/cooktop-v4000` is a hob made up from the hob data of the Home Assistant integration's tests (no recording exists): `default` (Zone `1` on with a pan, Zone `2` off) and `off`. See its `README.md`.
+
+`hass-vzug/combairsteamer-v6000` is the Home Assistant integration's recording of an idle CombairSteamer V6000 (Zones `cookingChamber1`, `countdown1`, `warmingDrawer1`), with made-up per-program answers and the made-up scenarios `running`, `selected`, `ringing` and `standby` (from the integration's oven tests). See its `README.md`. Ovens send their Programs to the first cooking chamber (`programZone` of `ProgramControl`); every Zone that runs programs except hob Zones gets its own `stop`.
 
 `adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy.
 

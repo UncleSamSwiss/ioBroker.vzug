@@ -86,6 +86,8 @@ export function formatValue(value: number): string {
 export interface ZoneContext {
     /** `°C` or `°F`, the unit the Appliance shows temperatures in. */
     temperatureUnit: string;
+    /** Whether the Appliance has fridge or freezer Zones (its kitchen timer is set differently). */
+    cooling: boolean;
     /**
      * Changes values of a Zone: `setProgram {"zone":<zone>, …values}`.
      *
@@ -170,6 +172,7 @@ export class ZoneFeature {
         }
         const context: ZoneContext = {
             temperatureUnit: this.extensions.map(e => e.temperatureUnit?.()).find(u => u !== undefined) ?? "°C",
+            cooling: [...zones].some(([zone, entry]) => ["fridge", "freezer"].includes(zoneKind(zone, entry))),
             setZone: async (zone, values) => {
                 await this.client.commandText("hh", "setProgram", { value: { zone, ...values } });
             },

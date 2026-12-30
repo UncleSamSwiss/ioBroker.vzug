@@ -9,10 +9,11 @@ import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
 import { HOB_ZONES } from "./hob.ts";
+import { OVEN_ZONES } from "./oven.ts";
 import { ProgramControl } from "./program-control.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 import { UserSettings } from "./user-settings.ts";
-import { indexZones, ZoneFeature } from "./zones.ts";
+import { indexZones, zoneKind, ZoneFeature } from "./zones.ts";
 
 /** Time between two polls, in milliseconds, depending on what the Appliance does. */
 export interface PollIntervals {
@@ -93,6 +94,8 @@ export class ApplianceSync {
     private programControl: ProgramControl | undefined;
     /** The Programs are read again on the next poll (at start and after the refresh button). */
     private programsOutdated = true;
+    /** The Zone that runs the Programs (the cooking chamber of an oven), and whether it runs one now. */
+    private programZone: { name: string; running: boolean } | undefined;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
@@ -291,8 +294,9 @@ export class ApplianceSync {
                     this.programControl = new ProgramControl(this.port, this.client, {
                         deviceId: deviceIdOf(meta.serial),
                         hhApiVersion: meta.hhApiVersion,
-                        isRunning: () => this.lastStatus?.state === "running",
+                        isRunning: () => this.lastStatus?.state === "running" || this.programZone?.running === true,
                         refresh: () => this.refresh(),
+                        programZone: () => this.programZone?.name,
                     });
                 }
             }
@@ -376,13 +380,25 @@ export class ApplianceSync {
      */
     private async updateZones(programs: ProgramEntry[]): Promise<void> {
         const deviceId = this.deviceId;
-        if (!this.zones && deviceId && indexZones(programs).size > 0) {
+        const zones = [...indexZones(programs)];
+        if (!this.zones && deviceId && zones.length > 0) {
+            // the modes and door openings exist only on fridges and wine coolers (and on fridges without Zone
+            // kinds we know, to be safe); ovens, steamers and hobs don't have them
+            const cooling = !zones.every(([zone, entry]) =>
+                ["oven", "warmingDrawer", "timer", "hob"].includes(zoneKind(zone, entry)),
+            );
             this.zones = new ZoneFeature(this.port, this.client, deviceId, {
-                handlers: { ...COOLING_ZONES, ...HOB_ZONES },
-                extensions: [new CoolingExtension(this.client)],
+                handlers: { ...COOLING_ZONES, ...HOB_ZONES, ...OVEN_ZONES },
+                extensions: cooling ? [new CoolingExtension(this.client)] : [],
             });
         }
         await this.zones?.update(programs);
+        // like the V-ZUG app, ovens get their Programs in the (first) cooking chamber
+        const chamber = zones.find(([zone, entry]) => zoneKind(zone, entry) === "oven");
+        this.programZone = chamber && {
+            name: chamber[0],
+            running: chamber[1].status === "active" || chamber[1].status === "timed",
+        };
     }
 
     /**

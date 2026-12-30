@@ -166,6 +166,27 @@ Each cooking zone of a hob is a channel `zones.<zone>`; the appliance numbers th
 | `zones.<zone>.level`       | number  | Power level (steps of 0.5, 0 = off)      |
 | `zones.<zone>.panDetected` | boolean | Whether a pan stands on the cooking zone |
 
+### Ovens and steamers
+
+The cooking chamber (e.g. `zones.cookingChamber1`), the kitchen timer (e.g. `zones.countdown1`) and the warming drawer (e.g. `zones.warmingDrawer1`) are zones of their own. The temperatures only have values while a program runs.
+
+| State                                                         | Type    | Description                                                                                         |
+| ------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `zones.<chamber>.temperature` / `targetTemperature`           | number  | Cavity temperature and the program's target temperature (°C)                                        |
+| `zones.<chamber>.probeTemperature` / `probeTargetTemperature` | number  | Food probe temperature and its target (°C)                                                          |
+| `zones.<chamber>.probeInserted`                               | boolean | Whether the food probe is inserted                                                                  |
+| `zones.<chamber>.preheatStatus`                               | string  | Preheating as the appliance reports it (e.g. `inactive`)                                            |
+| `zones.<chamber>.doorOpen` / `doorStatus`                     | various | Whether the door is open, and the door status (`open`, `closed`, `locked`)                          |
+| `zones.<chamber>.light`                                       | boolean | Oven light, switchable                                                                              |
+| `zones.<zone>.status` / `remaining`                           | various | Status of the zone's program (`idle`, `selected`, `active`, …) and the minutes left                 |
+| `zones.<zone>.stop`                                           | button  | Stops the program of this zone only (cooking chamber, warming drawer); the other zones keep running |
+| `zones.<timer>.duration`                                      | number  | Minutes left on the kitchen timer; write a number of minutes to start it, 0 to stop it              |
+| `zones.<timer>.ringing`                                       | boolean | The kitchen timer ran out and rings                                                                 |
+| `zones.<drawer>.duration`                                     | number  | How long the warming drawer runs on the next start (minutes, within the appliance's range)          |
+| `zones.<drawer>.start`                                        | button  | Starts the warming drawer with that duration                                                        |
+
+Fridges with a kitchen timer get the same `duration` and `ringing` states. Ovens and steamers also get the program folders (see below): **send** selects the program in the cooking chamber with its draft temperature and duration (in seconds) and is refused while the cooking chamber runs a program.
+
 ### Programs
 
 Dishwashers, ovens, steamers and other appliances that accept programs over the network get a `program` channel. Washers, dryers and hobs don't: they refuse program selection over the network.
@@ -190,6 +211,7 @@ Program names come from the program table of the Home Assistant integration [has
 - Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
 - Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
 - Hobs (power level and pan detection per cooking zone) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own a V-ZUG hob that the V-ZUG app reaches on the network, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
+- Ovens and steamers (cooking chamber values, light, kitchen timer, warming drawer, stop per zone, programs with temperature and duration) are built from an idle recording of a CombairSteamer V6000 in the Home Assistant integration; running programs, the timer, the warming drawer and all program details are made up from the integration's tests (see `test/fixtures/hass-vzug/combairsteamer-v6000/README.md`) and have not been tested with a real appliance yet. If you own a V-ZUG oven or steamer, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
 - Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
 
 ## Changelog
@@ -214,6 +236,7 @@ Program names come from the program table of the Home Assistant integration [has
 - (UncleSamSwiss) Hobs: power level and pan detection of each cooking zone (read-only, no program controls)
 - (UncleSamSwiss) Diagnostics also contain the modes of fridges and wine coolers
 - (UncleSamSwiss) Dishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program
+- (UncleSamSwiss) Ovens and steamers: cavity and food probe temperatures, probe, preheating and door per cooking zone, oven light, kitchen timer, warming drawer, stop per zone, and programs sent to the cooking chamber with temperature and duration
 
 ## License
 

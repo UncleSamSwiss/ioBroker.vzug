@@ -33,6 +33,8 @@ export interface ProgramControlOptions {
     isRunning: () => boolean;
     /** Reads the Appliance's status now, e.g. after a command. */
     refresh: () => Promise<void>;
+    /** The Zone that runs the Programs (the cooking chamber of an oven); undefined: no Zone. */
+    programZone?: () => string | undefined;
 }
 
 /** One Program as it is in the object tree. */
@@ -117,7 +119,8 @@ export class ProgramControl {
         if (this.programs.size === 0) {
             return;
         }
-        const selected = entries.find(e => e.zone === undefined && typeof e.id === "number" && e.status === "selected");
+        const zone = this.options.programZone?.();
+        const selected = entries.find(e => e.zone === zone && typeof e.id === "number" && e.status === "selected");
         await this.port.setStateChangedAsync(`${this.options.deviceId}.status.selectedProgram`, {
             val: selected?.id ?? null,
             ack: true,
@@ -184,8 +187,10 @@ export class ProgramControl {
     private async readDetails(id: number): Promise<ProgramEntry> {
         try {
             const answer = await this.client.commandJson("hh", "getProgram", { value: { id } });
-            const entry: unknown = Array.isArray(answer) ? answer[0] : answer;
-            return isRecord(entry) ? (entry as ProgramEntry) : {};
+            const entries: unknown[] = Array.isArray(answer) ? answer : [answer];
+            // some Appliances with Zones answer with all their Zones instead of the Program
+            const entry = entries.find(e => isRecord(e) && e.id === id) ?? entries[0];
+            return isRecord(entry) && (entry.id === id || entry.zone === undefined) ? (entry as ProgramEntry) : {};
         } catch (e) {
             if (e instanceof ApplianceError && (e.kind === "refused" || e.kind === "invalidAnswer")) {
                 this.port.log.debug(`The Appliance reports no details of program ${id}: ${e.message}`);
@@ -300,6 +305,10 @@ export class ProgramControl {
                 return;
             }
             const command = programCommand(program.id, await this.draftValues(program));
+            const zone = this.options.programZone?.();
+            if (zone !== undefined) {
+                command.zone = zone;
+            }
             await this.setProgram(command, `Sending program ${program.id}`);
         } finally {
             await this.port.setStateAsync(id, { val: state.val, ack: true });
