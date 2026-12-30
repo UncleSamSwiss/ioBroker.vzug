@@ -4,6 +4,7 @@
  */
 import type { AdapterPort, Timer } from "./adapter-port.ts";
 import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance-client.ts";
+import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 
@@ -41,6 +42,7 @@ export class ApplianceSync {
     private readonly options: ApplianceSyncOptions;
     private readonly client: ApplianceClient;
     private meta: ApplianceMeta | undefined;
+    private info: ApplianceInfo | undefined;
     private reachableValue: boolean | undefined;
     private lastStatus: ProgramStatus | undefined;
     private endTime: number | null = null;
@@ -177,6 +179,7 @@ export class ApplianceSync {
             const status = deriveProgramStatus(device, programs);
             await this.writeStatus(status, fetchedAt);
             this.lastStatus = status;
+            await this.info?.poll();
             await this.setReachable(true);
         } catch (e) {
             if (this.stopped) {
@@ -239,6 +242,8 @@ export class ApplianceSync {
         await this.port.extendObjectAsync(deviceId, { common: { name }, native: { host: this.host } });
         await this.createChannel(deviceId, INFO_CHANNEL);
         await this.createChannel(deviceId, STATUS_CHANNEL, id => !WASHER_ONLY.includes(id) || meta.type === "WA");
+        this.info = new ApplianceInfo(this.port, this.client, deviceId, meta);
+        await this.info.createObjects();
         await this.port.subscribeStatesAsync(`${deviceId}.*`);
 
         const info = `${deviceId}.info`;
