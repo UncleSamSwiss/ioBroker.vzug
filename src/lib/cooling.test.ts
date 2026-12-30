@@ -16,7 +16,11 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
     async function start(scenario = "default"): Promise<ApplianceManager> {
         fake = new FakeAppliance(COOLER, scenario);
         await fake.start();
-        manager = new ApplianceManager(t.port, { appliances: [{ host: fake.host }], intervals: INTERVALS, retryDelayMs: 0 });
+        manager = new ApplianceManager(t.port, {
+            appliances: [{ host: fake.host }],
+            intervals: INTERVALS,
+            retryDelayMs: 0,
+        });
         await manager.start();
         return manager;
     }
@@ -109,6 +113,145 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
         });
     });
 
+    it("gives an Appliance without Zones (washer) no Zone, function or door objects", async () => {
+        fake = new FakeAppliance(join(__dirname, "../../test/fixtures/adorawash-v4000"), "running");
+        await fake.start();
+        manager = new ApplianceManager(t.port, {
+            appliances: [{ host: fake.host }],
+            intervals: INTERVALS,
+            retryDelayMs: 0,
+        });
+        await manager.start();
+        const ids = t.objectIds();
+        assert.ok(ids.includes("12345_678901.status"));
+        assert.deepEqual(
+            ids.filter(id => /^12345_678901\.(zones|functions|doors)/.test(id)),
+            [],
+        );
+        assert.ok(!fake.requests.some(r => r.command.startsWith("getcmd")));
+    });
+
+    describe("appliance functions", () => {
+        it("shows PartyCooling once for the whole Appliance and switches it on through the first Zone", async () => {
+            const m = await start();
+            assert.equal(t.object(`${DEVICE}.functions`)?.type, "channel");
+            assert.equal(t.object(`${DEVICE}.zones.fridge1.partyCooling`), undefined);
+            assert.equal(value("functions.partyCooling"), false);
+            assert.equal(value("functions.partyCoolingRemaining"), 0);
+            assert.equal(common("functions.partyCooling").role, "switch.mode.party");
+            assert.equal(common("functions.partyCoolingDuration").max, 48);
+            await userSets(m, "functions.partyCooling", true);
+            assert.deepEqual(writes(), [["setProgram", '{"zone":"fridge1","partyCooling":"43200"}']]);
+            assert.equal(value("functions.partyCooling"), true);
+            assert.equal(value("functions.partyCoolingRemaining"), 720);
+        });
+
+        it("shows the modes the Appliance reports", async () => {
+            await start();
+            assert.equal(value("functions.holidayMode"), false);
+            assert.equal(value("functions.silentPlus"), true);
+            assert.equal(value("functions.sabbath"), false);
+            assert.equal(value("functions.temperatureUnit"), "°C");
+            assert.equal(t.object(`${DEVICE}.functions.monoFridge`), undefined);
+            assert.equal(t.object(`${DEVICE}.functions.illumination`), undefined);
+            assert.deepEqual(
+                { ...common("functions.holidayMode"), name: undefined },
+                { name: undefined, type: "boolean", role: "switch.mode.holiday", read: true, write: true },
+            );
+            assert.deepEqual(
+                { ...common("functions.sabbath"), name: undefined },
+                { name: undefined, type: "boolean", role: "indicator", read: true, write: false },
+            );
+            assert.deepEqual(
+                { ...common("functions.temperatureUnit"), name: undefined },
+                {
+                    name: undefined,
+                    type: "string",
+                    role: "level.mode.temperatureunit",
+                    states: { "°C": "°C", "°F": "°F" },
+                    read: true,
+                    write: true,
+                },
+            );
+        });
+
+        it("writes holiday mode through setcmdHolidayMode and acks the real value", async () => {
+            const m = await start();
+            await userSets(m, "functions.holidayMode", true);
+            assert.deepEqual(writes(), [["setcmdHolidayMode", "true"]]);
+            assert.equal(value("functions.holidayMode"), true);
+            assert.equal(t.state(`${DEVICE}.functions.holidayMode`)?.ack, true);
+        });
+
+        it("writes the temperature unit through setcmdTemperatureUnit and shows the Zone temperatures in it", async () => {
+            const m = await start();
+            await userSets(m, "functions.temperatureUnit", "°F");
+            assert.deepEqual(writes(), [["setcmdTemperatureUnit", "°F"]]);
+            assert.equal(value("functions.temperatureUnit"), "°F");
+            assert.equal(t.state(`${DEVICE}.functions.temperatureUnit`)?.ack, true);
+            assert.equal(common("zones.fridge1.temperature").unit, "°F");
+            assert.equal(common("zones.fridge1.targetTemperature").unit, "°F");
+        });
+
+        it("acks the real value of a mode when the Appliance refuses the change", async () => {
+            const m = await start("standby");
+            await userSets(m, "functions.holidayMode", true);
+            assert.equal(value("functions.holidayMode"), false);
+            assert.equal(t.state(`${DEVICE}.functions.holidayMode`)?.ack, true);
+        });
+
+        it("shows and sets the interior light of a wine cooler (0 to 5)", async () => {
+            const m = await start("illumination");
+            assert.equal(value("functions.illumination"), 3);
+            assert.deepEqual(
+                { ...common("functions.illumination"), name: undefined },
+                { name: undefined, type: "number", role: "level", min: 0, max: 5, step: 1, read: true, write: true },
+            );
+            await userSets(m, "functions.illumination", 5);
+            assert.deepEqual(writes(), [["setcmdIllumination", "5"]]);
+            assert.equal(value("functions.illumination"), 5);
+        });
+    });
+
+    describe("door openings", () => {
+        beforeEach(async () => {
+            await start();
+        });
+
+        it("creates one channel per door below the doors folder", () => {
+            assert.equal(t.object(`${DEVICE}.doors`)?.type, "folder");
+            assert.equal(t.object(`${DEVICE}.doors.door0`)?.type, "channel");
+            assert.equal((t.object(`${DEVICE}.doors.door1`)?.common.name as Record<string, string>).en, "Door 2");
+        });
+
+        it("shows openings and open durations of today and the 7- and 30-day averages", () => {
+            assert.equal(value("doors.door0.openingsToday"), 44);
+            assert.equal(value("doors.door0.openingsSevenDays"), 43);
+            assert.equal(value("doors.door0.openingsThirtyDays"), 44);
+            assert.equal(value("doors.door0.openToday"), 466);
+            assert.equal(value("doors.door0.openSevenDays"), 377);
+            assert.equal(value("doors.door0.openThirtyDays"), 442);
+            assert.equal(value("doors.door1.openingsToday"), 2);
+            assert.equal(value("doors.door1.openThirtyDays"), 21);
+            assert.deepEqual(
+                { ...common("doors.door0.openToday"), name: undefined },
+                {
+                    name: undefined,
+                    type: "number",
+                    role: "value.interval",
+                    unit: "s",
+                    min: 0,
+                    read: true,
+                    write: false,
+                },
+            );
+            assert.deepEqual(
+                { ...common("doors.door0.openingsToday"), name: undefined },
+                { name: undefined, type: "number", role: "value", min: 0, read: true, write: false },
+            );
+        });
+    });
+
     describe("Zones", () => {
         beforeEach(async () => {
             await start();
@@ -119,7 +262,10 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
             assert.equal(t.object(`${DEVICE}.zones.fridge1`)?.type, "channel");
             assert.equal(t.object(`${DEVICE}.zones.freezer1`)?.type, "channel");
             assert.equal((t.object(`${DEVICE}.zones.fridge1`)?.common.name as Record<string, string>).en, "Fridge 1");
-            assert.equal((t.object(`${DEVICE}.zones.freezer1`)?.common.name as Record<string, string>).de, "Gefrierfach 1");
+            assert.equal(
+                (t.object(`${DEVICE}.zones.freezer1`)?.common.name as Record<string, string>).de,
+                "Gefrierfach 1",
+            );
         });
 
         it("shows whether the door of each Zone is open", () => {
@@ -162,7 +308,19 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
                 { ...common("zones.freezer1.superFreezeRemaining"), name: undefined },
                 { name: undefined, type: "number", role: "value.timer", unit: "min", min: 0, read: true, write: false },
             );
-            assert.equal((common("zones.fridge1.superCoolDuration").name as Record<string, string>).en, "SuperCool duration");
+            assert.equal(
+                (common("zones.fridge1.superCoolDuration").name as Record<string, string>).en,
+                "SuperCool duration",
+            );
+        });
+
+        it("deletes a Zone that the Appliance no longer reports", async () => {
+            fake.setScenario("nofreezer");
+            const { id, state } = await t.userWrites(`${DEVICE}.info.refresh`, true);
+            await manager?.handleStateChange(id, state);
+            assert.equal(t.object(`${DEVICE}.zones.freezer1`), undefined);
+            assert.equal(t.object(`${DEVICE}.zones.freezer1.temperature`), undefined);
+            assert.equal(t.object(`${DEVICE}.zones.fridge1`)?.type, "channel");
         });
 
         it("shows the actual and target temperature of each Zone", () => {

@@ -61,6 +61,39 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 `info.connection` of the instance is `true` only while every configured appliance is reachable.
 
+### Fridges and wine coolers
+
+Each zone of a fridge (e.g. `fridge1`, `freezer1`) is a channel `zones.<zone>` with the zone's name as the appliance reports it:
+
+| State                                    | Type    | Description                                                                     |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `zones.<zone>.temperature`               | number  | Actual temperature (°C or °F, as shown on the appliance)                        |
+| `zones.<zone>.targetTemperature`         | number  | Target temperature, writable within the range the appliance allows              |
+| `zones.<zone>.doorOpen`                  | boolean | Whether the zone's door is open                                                 |
+| `zones.<zone>.superCool` / `superFreeze` | boolean | Switches SuperCool (fridge) or SuperFreeze (freezer) on or off                  |
+| `zones.<zone>.superCoolDuration` / …     | number  | How long SuperCool/SuperFreeze runs when you switch it on (hours, default 12 h) |
+| `zones.<zone>.superCoolRemaining` / …    | number  | Minutes left while it runs, otherwise 0                                         |
+
+The functions of the whole appliance are in `functions.*` (only those the appliance has):
+
+| State                                                                     | Type    | Description                                |
+| ------------------------------------------------------------------------- | ------- | ------------------------------------------ |
+| `functions.partyCooling`, `partyCoolingDuration`, `partyCoolingRemaining` | mixed   | PartyCooling, like SuperCool               |
+| `functions.holidayMode`                                                   | boolean | Holiday mode                               |
+| `functions.silentPlus`                                                    | boolean | Silent+                                    |
+| `functions.monoFridge`                                                    | boolean | Mono fridge mode                           |
+| `functions.temperatureUnit`                                               | string  | `°C` or `°F` on the appliance's display    |
+| `functions.illumination`                                                  | number  | Wine coolers: interior light, 0 (off) to 5 |
+| `functions.sabbath`                                                       | boolean | Sabbath mode (read-only)                   |
+
+`doors.<door>.*` show for each door how often it was opened (`openingsToday`, `openingsSevenDays`, `openingsThirtyDays`, the last two as daily averages) and how long it was open in seconds (`openToday`, `openSevenDays`, `openThirtyDays`).
+
+A change is sent to the appliance, then the state is confirmed with the value the appliance reports afterwards. If the appliance refuses the change (for example in standby), the adapter logs a warning and the state goes back to the real value.
+
+## Support status
+
+- Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
+
 ## Changelog
 
 <!--
@@ -72,6 +105,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 - (UncleSamSwiss) initial release
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
+- (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
 
 ## License
 

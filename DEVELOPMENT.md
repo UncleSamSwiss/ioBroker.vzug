@@ -25,6 +25,10 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
+| `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm          |
+| `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
+| `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
+| `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
 
 ## Tests
@@ -48,8 +52,11 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
     - `"extends": "<scenario>"`: answers that the folder doesn't have come from that scenario (chains are allowed). A scenario folder therefore only holds the files that differ.
     - `"writes": "accept" | "refuse"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby). A write with its own fixture file gets that file.
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
+- Accepted writes change later reads until the scenario changes: `setcmd<Name>` makes `getcmd<Name>` answer the value; `setProgram` with `{"zone":…}` sets `set` (and, except for `temp`, `act`) of those keys in that Zone's `getProgram` entry.
 - In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`.
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
 `adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+
+`hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.

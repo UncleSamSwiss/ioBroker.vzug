@@ -61,7 +61,7 @@ export function indexZones(entries: ProgramEntry[]): Map<string, ProgramEntry> {
  */
 export function param(entry: ProgramEntry | undefined, key: string): ProgramValue | undefined {
     const value = entry?.[key];
-    return isRecord(value) ? (value as ProgramValue) : undefined;
+    return isRecord(value) ? value : undefined;
 }
 
 /**
