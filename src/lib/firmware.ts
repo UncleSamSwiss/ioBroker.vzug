@@ -17,6 +17,11 @@ export const FIRMWARE_ACTIVE_MS = 5_000;
 export const FIRMWARE_SETTLE_MS = 60_000;
 /** How long after update activity the settle interval is used. */
 const SETTLE_PERIOD_MS = 30 * 60_000;
+/**
+ * How long after the last report of a running update an Appliance that doesn't answer still counts as busy
+ * updating (a real AdoraDish V4000 restarted for about 30 s after the installation).
+ */
+const UPDATE_OUTAGE_MS = 10 * 60_000;
 
 /** One firmware component as reported by `ai getUpdateStatus`. */
 export interface UpdateComponent {
@@ -42,6 +47,11 @@ export interface FirmwareInfo {
     updateStatus?: string;
     /** `ai getUpdateStatus.components`. */
     components?: UpdateComponent[];
+    /**
+     * `ai getUpdateStatus.progress`: progress of the running update (only while one runs), used when no component
+     * reports itself as running.
+     */
+    progress?: { download: number; installation: number };
     /** `hh getDeviceStatus.isUpdatePossible`. */
     updatePossible?: boolean;
 }
@@ -269,7 +279,10 @@ export function firmwareStateValues(info: FirmwareInfo): Record<string, ioBroker
         values.aiUpdateAvailable = available("AI");
         values.hhgUpdateAvailable = available("HHG");
         values.updateAvailable = availableComponents(info).length > 0;
-        const active = info.components.find(c => c.running) ?? availableComponents(info)[0];
+        const active =
+            info.components.find(c => c.running) ??
+            (isUpdateRunning(info) ? info.progress : undefined) ??
+            availableComponents(info)[0];
         values.downloadProgress = active?.download ?? 0;
         values.installationProgress = active?.installation ?? 0;
         values.updateRunning = isUpdateRunning(info);
@@ -307,7 +320,15 @@ export async function readFirmware(client: ApplianceClient): Promise<FirmwareInf
     return info;
 }
 
-function parseUpdateStatus(update: Record<string, unknown>): Pick<FirmwareInfo, "updateStatus" | "components"> {
+/**
+ * Parses `ai getUpdateStatus`. `isSynced` (true before, false right after a real HHG update; its meaning isn't
+ * documented) is ignored.
+ *
+ * @param update - The answer
+ */
+export function parseUpdateStatus(
+    update: Record<string, unknown>,
+): Pick<FirmwareInfo, "updateStatus" | "components" | "progress"> {
     const components: UpdateComponent[] = (Array.isArray(update.components) ? update.components : [])
         .filter(isRecord)
         .filter(c => typeof c.name === "string")
@@ -335,9 +356,14 @@ function parseUpdateStatus(update: Record<string, unknown>): Pick<FirmwareInfo, 
             }
         }
     }
+    // the top-level progress exists only while an update runs; without it, the last one is not kept
+    const progress = isRecord(update.progress)
+        ? { download: percent(update.progress.download), installation: percent(update.progress.installation) }
+        : { download: 0, installation: 0 };
     return {
         updateStatus: typeof update.status === "string" ? update.status : undefined,
         components,
+        progress,
     };
 }
 
@@ -350,7 +376,8 @@ async function optional<T>(request: Promise<T>): Promise<T | undefined> {
     try {
         return await request;
     } catch (e) {
-        if (e instanceof ApplianceError && (e.kind === "refused" || e.kind === "invalidAnswer")) {
+        // busy: `hh` answers 503 while the update is installed, `ai` still reports the progress
+        if (e instanceof ApplianceError && (e.kind === "refused" || e.kind === "invalidAnswer" || e.kind === "busy")) {
             return undefined;
         }
         throw e;
@@ -382,8 +409,9 @@ export class FirmwareSync {
      * the firmware isn't essential, and the Appliance restarts during an update.
      *
      * @param deviceId - Device ID of the Appliance
+     * @returns whether an update that was running has finished (the Appliance answers as idle again)
      */
-    public async poll(deviceId: string): Promise<void> {
+    public async poll(deviceId: string): Promise<boolean> {
         let info: FirmwareInfo;
         try {
             info = await readFirmware(this.client);
@@ -391,15 +419,34 @@ export class FirmwareSync {
         } catch (e) {
             this.lastReadFailed = true;
             this.port.log.debug(`Reading the firmware of ${deviceId} failed: ${String(e)}`);
-            return;
+            return false;
         }
+        const wasRunning = isUpdateRunning(this.info);
         this.info = { ...this.info, ...stripUndefined(info) };
-        if (isUpdateRunning(this.info)) {
+        const running = isUpdateRunning(this.info);
+        if (running) {
             this.lastActivityAt = Date.now();
         }
         for (const [id, val] of Object.entries(firmwareStateValues(this.info))) {
             await this.port.setStateChangedAsync(`${deviceId}.firmware.${id}`, { val, ack: true });
         }
+        if (wasRunning && !running) {
+            this.port.log.info(`The firmware update of ${deviceId} has finished`);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether an update is being downloaded or installed (as last reported, up to `UPDATE_OUTAGE_MS` ago): the
+     * Appliance doesn't answer `hh` requests during the installation and not at all while it restarts.
+     */
+    public get updating(): boolean {
+        return (
+            isUpdateRunning(this.info) &&
+            this.lastActivityAt !== undefined &&
+            Date.now() - this.lastActivityAt < UPDATE_OUTAGE_MS
+        );
     }
 
     /** Milliseconds until the next firmware poll should run, measured from the end of the last one. */

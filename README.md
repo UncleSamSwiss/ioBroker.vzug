@@ -140,7 +140,7 @@ Detergent and dosage are read and changed like the User settings (same interval,
 | `firmware.check`                | button  | Asks the appliance to check for updates now                                |
 | `firmware.install`              | button  | Installs the available updates                                             |
 
-`firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again.
+`firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again. During the installation the appliance answers only part of the requests and then restarts: the adapter keeps the last values, the appliance stays reachable and nothing is logged as an error. When the update has finished, the adapter logs it and reads the status, the user settings and the programs again.
 
 ### Fridges and wine coolers
 
@@ -250,7 +250,7 @@ The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer
 ## Support status
 
 - The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
-- Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
+- Firmware updates were tested with a real HHG update of an AdoraDish V4000 (check, install, progress, the restart and the new version). Updates of the network module (AI) and of other appliances have not been tested yet; if you install one through the adapter, please report how it went in a GitHub issue.
 - Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
 - OptiDos (`optidos.*`) is built from the Home Assistant integration's code and made-up data only and not yet tested on a real washer with OptiDos. If your washer has OptiDos, please report whether its states are right in a GitHub issue, with the output of the diagnostics button.
 - Hobs (power level and pan detection per cooking zone) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own a V-ZUG hob that the V-ZUG app reaches on the network, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
@@ -275,7 +275,7 @@ The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer
 - (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number
 - (UncleSamSwiss) Diagnostics button per Appliance in the settings: shows the anonymized raw answers of the Appliance to paste into a GitHub issue
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
-- (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
+- (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates; the appliance stays reachable while it installs an update and restarts
 - (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
 - (UncleSamSwiss) OptiDos of washers: detergent and dosage of trays A and B can be seen and changed, and their fill levels are shown
 - (UncleSamSwiss) Hobs: power level and pan detection of each cooking zone (read-only, no program controls)

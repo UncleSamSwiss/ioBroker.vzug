@@ -23,7 +23,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                  |
 | `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones        |
 | `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                      |
-| `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
+| `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, reads retried once, typed `ApplianceError`)                 |
 | `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                          |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
@@ -67,11 +67,12 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 ```
 
 - A fixture file holds exactly the body the Appliance sends (JSON or plain text). Its name is `<component>_<command>` plus, for requests with a value, `_<value>_` with every character except `A-Z`, `a-z`, `0-9` replaced by `_` (`fixtureFileName()` in the fake). Examples: `ai_getDeviceStatus.json`, `hh_getCommand_spinningXat_.json`, `hh_getProgram___id__3000__.json` for `getProgram` with `{"id":3000}`.
-- A body `{"error":{"code":404}}` is answered with HTTP 404, other `{"error":…}` bodies with HTTP 400, everything else with 200. A missing file is answered with 404 `{"error":{"code":404}}`, like an unknown command.
+- A body `{"error":{"code":404}}` is answered with HTTP 404, `{"error":{"code":503.01}}` with HTTP 503, other `{"error":…}` bodies with HTTP 400, everything else with 200. A missing file is answered with 404 `{"error":{"code":404}}`, like an unknown command.
 - `scenario.json`:
     - `"extends": "<scenario>"`: answers that the folder doesn't have come from that scenario (chains are allowed). A scenario folder therefore only holds the files that differ.
     - `"writes": "accept" | "refuse" | "ignore"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby), `ignore` with 200 but without changing anything. A write with its own fixture file gets that file. After an accepted `set<command>` with a value, `getCommand <command>` reports that value (like a changed User setting).
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
+    - `"unavailable": ["hh"]`: every request to these components (reads and writes) is answered with HTTP 503 `{"error":{"code":503.01,"message":"HHG temporarily unavailable."}}`, like `hh` while a firmware update is installed.
 - Accepted writes change later reads until the scenario changes: `setcmd<Name>` makes `getcmd<Name>` answer the value; `setProgram` with `{"zone":…}` sets `set` (and, except for `temp`, `act`) of those keys in that Zone's `getProgram` entry.
 - In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`, `fake.requireLogin(username, password)` (digest login from now on; `fake.rejectedLogins` counts the 401 answers).
 - The network search is tested with `test/lib/fake-udp-responder.ts`, a UDP socket on `127.0.0.1` that answers the search request like an Appliance (`responder.answer = undefined` for silence).
@@ -92,7 +93,7 @@ A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/di
 
 `hass-vzug/combairsteamer-v6000` is the Home Assistant integration's recording of an idle CombairSteamer V6000 (Zones `cookingChamber1`, `countdown1`, `warmingDrawer1`), with made-up per-program answers and the made-up scenarios `running`, `selected`, `ringing` and `standby` (from the integration's oven tests). See its `README.md`. Ovens send their Programs to the first cooking chamber (`programZone` of `ProgramControl`); every Zone that runs programs except hob Zones gets its own `stop`.
 
-`adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy.
+`adoradish-v4000/idle` was recorded from a real AdoraDish V4000 (idle, hh API 1.8.0, 8 programs with their `getProgram {"id":N}` answers; serial `00000 000000`, MAC `00:00:00:00:00:00` and UUID `0000000` are anonymized). No write answers were recorded, so `setProgram` is answered by the fake's write policy. The answer `true` to `ai doHHGUpdate` and the scenarios `update-download` (download at 49 %), `update-install` (installation at 50 %, every `hh` request answers HTTP 503 `503.01`) and `update-done` (idle after the update, new `hh getFWVersion`, `isSynced: false`) were recorded during a real HHG update of the same Appliance; between `update-install` and `update-done` it did not answer at all for about 30 s while it restarted (`fake.stop()` in the tests, `src/lib/firmware-update.test.ts`).
 
 `hass-vzug/` holds fixtures converted from the Home Assistant integration (MIT, `LICENSE` next to them); `hass-vzug/README.md` lists which answers are made up. `hass-vzug/adoradish-v6000`: `idle` (with a `getProgram {"id":N}` answer per program), `selected` (Eco selected), `running` (Eco running), `shorter-delay` (Eco with a smaller start delay range).
 

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { FakeAppliance } from "../../test/lib/fake-appliance.ts";
 import { createTestAdapter, waitFor, type TestAdapter } from "../../test/lib/test-adapter.ts";
 import { ApplianceManager } from "./appliance-manager.ts";
+import { firmwareStateValues, parseUpdateStatus } from "./firmware.ts";
 
 const V4000 = join(__dirname, "../../test/fixtures/adorawash-v4000");
 const DEVICE = "12345_678901";
@@ -190,5 +191,40 @@ describe("Firmware of an AdoraWash V4000", () => {
             await m.handleStateChange(id, state);
             assert.equal(value(`${FW}.updateAvailable`), true);
         });
+    });
+});
+
+describe("parseUpdateStatus", () => {
+    it("takes the progress from the top level when no component reports itself as running", () => {
+        const values = firmwareStateValues(
+            parseUpdateStatus({
+                status: "running",
+                progress: { download: 100, installation: 30 },
+                isHHGUpdateAvailable: true,
+                components: [
+                    { name: "HHG", running: false, available: true, progress: { download: 0, installation: 0 } },
+                ],
+            }),
+        );
+        assert.equal(values.updateRunning, true);
+        assert.equal(values.downloadProgress, 100);
+        assert.equal(values.installationProgress, 30);
+    });
+
+    it("reads the answer after a real update (isSynced false) as idle without an update", () => {
+        const values = firmwareStateValues(
+            parseUpdateStatus({
+                status: "idle",
+                isAIUpdateAvailable: false,
+                isHHGUpdateAvailable: false,
+                isSynced: false,
+                components: [
+                    { name: "HHG", running: false, available: false, progress: { download: 0, installation: 0 } },
+                ],
+            }),
+        );
+        assert.equal(values.updateRunning, false);
+        assert.equal(values.updateAvailable, false);
+        assert.equal(values.downloadProgress, 0);
     });
 });

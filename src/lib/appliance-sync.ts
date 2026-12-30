@@ -36,6 +36,8 @@ interface PollParts {
 
 const ALL_PARTS: PollParts = { status: true, firmware: true };
 const FIRMWARE_ONLY: PollParts = { status: false, firmware: true };
+/** Status and firmware polls due within this time of each other run together. */
+const JOIN_MS = 5_000;
 
 export interface ApplianceSyncOptions {
     /** IP address or host name of the Appliance, optionally with `:port`. */
@@ -274,11 +276,13 @@ export class ApplianceSync {
             } else {
                 firmwareMs = Math.max(0, this.firmwareDueAt - now);
             }
-            if (firmwareMs < statusMs) {
+            if (firmwareMs + JOIN_MS < statusMs) {
                 ms = firmwareMs;
                 parts = FIRMWARE_ONLY;
             } else {
-                parts = { status: true, firmware: firmwareMs <= statusMs };
+                // a firmware poll due shortly after the status poll runs with it, not as a poll of its own
+                ms = Math.min(statusMs, firmwareMs);
+                parts = { status: true, firmware: firmwareMs <= statusMs + JOIN_MS };
             }
         }
         this.timer = this.port.setTimer(() => {
@@ -347,6 +351,9 @@ export class ApplianceSync {
             if (this.stopped) {
                 return;
             }
+            if (await this.busyUpdating(e)) {
+                return;
+            }
             this.loginRejectedValue = e instanceof ApplianceError && e.kind === "authFailed";
             if (this.loginRejectedValue) {
                 const what = this.options.username ? "rejected the login" : "requires a login";
@@ -363,8 +370,41 @@ export class ApplianceSync {
         }
     }
 
+    /**
+     * Handles a failed status poll of an Appliance that is busy with a firmware update: `hh` answers HTTP 503
+     * while the update is installed, and nothing answers while the Appliance restarts. The last values stay, the
+     * Appliance stays reachable, and the firmware is polled (every 5 s while the update runs).
+     *
+     * @param e - Why the poll failed
+     * @returns whether the failure was handled
+     */
+    private async busyUpdating(e: unknown): Promise<boolean> {
+        const deviceId = this.deviceId;
+        if (!(e instanceof ApplianceError) || !deviceId) {
+            return false;
+        }
+        const busy = e.kind === "busy";
+        if (!busy && !(e.kind === "unreachable" && this.firmware.updating)) {
+            return false;
+        }
+        this.port.log.debug(`${deviceId} is busy (firmware update), keeping the last values: ${e.message}`);
+        this.statusPolled = true;
+        if (busy) {
+            // also an update started elsewhere (e.g. in the V-ZUG app): the firmware poll finds it
+            await this.pollFirmware(deviceId);
+            await this.setReachable(true);
+        }
+        return true;
+    }
+
     private async pollFirmware(deviceId: string): Promise<void> {
-        await this.firmware.poll(deviceId);
+        if (await this.firmware.poll(deviceId)) {
+            // the update may change User settings and Programs: read everything again
+            this.settingsRequested = true;
+            this.programsOutdated = true;
+            this.pendingParts = { ...this.pendingParts, status: true };
+            this.pollAgain = true;
+        }
         this.firmwarePolled = true;
     }
 

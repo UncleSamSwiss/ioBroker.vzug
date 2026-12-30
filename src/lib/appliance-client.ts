@@ -17,9 +17,15 @@ export type Component = "ai" | "hh";
  * - `unreachable`: no answer (network error, timeout, closed client)
  * - `authFailed`: the Appliance rejected the login (HTTP 401)
  * - `refused`: the Appliance doesn't know or doesn't allow the command now (HTTP 404, e.g. in Standby)
+ * - `busy`: the Appliance answers, but this component is temporarily unavailable (HTTP 503, e.g.
+ *   `{"error":{"code":503.01,"message":"HHG temporarily unavailable."}}` from `hh` while a firmware update is
+ *   installed)
  * - `invalidAnswer`: an error answer like `{"error":{"code":400.03}}` or an answer that can't be parsed
  */
-export type ApplianceErrorKind = "unreachable" | "authFailed" | "refused" | "invalidAnswer";
+export type ApplianceErrorKind = "unreachable" | "authFailed" | "refused" | "busy" | "invalidAnswer";
+
+/** Failures that a retry doesn't fix. */
+const NOT_RETRIED: ApplianceErrorKind[] = ["authFailed", "refused", "busy"];
 
 /** A failed request to an Appliance. */
 export class ApplianceError extends Error {
@@ -281,7 +287,7 @@ export class ApplianceClient {
                 return await this.sendOnce(component, command, options.value, json);
             } catch (e) {
                 const error = toApplianceError(e, command);
-                if (error.kind === "authFailed" || error.kind === "refused" || this.closing.signal.aborted) {
+                if (NOT_RETRIED.includes(error.kind) || this.closing.signal.aborted) {
                     throw error;
                 }
                 lastError = error;
@@ -329,6 +335,13 @@ export class ApplianceClient {
         const errorCode = parseErrorCode(body);
         if (response.status === 404 || errorCode === 404) {
             throw new ApplianceError("refused", `${command}: refused by the Appliance (404)`, 404);
+        }
+        if (response.status === 503 || (errorCode !== undefined && Math.floor(errorCode) === 503)) {
+            throw new ApplianceError(
+                "busy",
+                `${command}: the Appliance is temporarily unavailable (${errorCode ?? 503}), e.g. while it installs a firmware update`,
+                errorCode,
+            );
         }
         if (errorCode !== undefined) {
             throw new ApplianceError("invalidAnswer", `${command}: error ${errorCode}`, errorCode);

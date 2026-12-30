@@ -528,8 +528,13 @@ function idPart(key: string): string {
     return key.replace(/[^A-Za-z0-9\-_]/g, "_");
 }
 
+/**
+ * Whether the Appliance (or its `hh` component) doesn't answer now, so the whole poll stops and keeps all values.
+ *
+ * @param e - The error
+ */
 function isUnreachable(e: unknown): boolean {
-    return e instanceof ApplianceError && e.kind === "unreachable";
+    return e instanceof ApplianceError && (e.kind === "unreachable" || e.kind === "busy");
 }
 
 function errorText(e: unknown): string {

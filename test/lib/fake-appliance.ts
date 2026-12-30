@@ -32,12 +32,18 @@ interface ScenarioConfig {
     writes?: WritePolicy;
     /** Every read fails once with `{"error":{"code":400.03}}` before it succeeds, alternating. */
     flaky?: boolean;
+    /**
+     * Components that answer every request with HTTP 503 `{"error":{"code":503.01,…}}`, like `hh` while the
+     * Appliance installs a firmware update.
+     */
+    unavailable?: string[];
 }
 
 interface ResolvedScenario {
     folders: string[];
     writes: WritePolicy;
     flaky: boolean;
+    unavailable: string[];
 }
 
 interface Failure {
@@ -53,6 +59,7 @@ const ERROR_404 = '{"error":{"code":404}}';
 const REALM = "vzug-test";
 const NONCE = "fake-nonce-0001";
 const ERROR_400_03 = '{"error":{"code":400.03}}';
+const ERROR_503_01 = '{"error":{"code":503.01,"message":"HHG temporarily unavailable."}}';
 
 /**
  * Returns the fixture file name of a request: `<component>_<command>[_<value with every
@@ -241,7 +248,11 @@ export class FakeAppliance {
         const write = isWriteCommand(command);
         if (write) {
             this.writes.push(request);
-        } else if (scenario.flaky) {
+        }
+        if (scenario.unavailable.includes(component)) {
+            return { status: 503, body: ERROR_503_01 };
+        }
+        if (!write && scenario.flaky) {
             if (!this.flakyFailed.delete(fileName)) {
                 this.flakyFailed.add(fileName);
                 return { status: 400, body: ERROR_400_03 };
@@ -331,6 +342,7 @@ export class FakeAppliance {
         const folders: string[] = [];
         let writes: WritePolicy | undefined;
         let flaky: boolean | undefined;
+        let unavailable: string[] | undefined;
         let current: string | undefined = name;
         while (current !== undefined) {
             if (folders.includes(current)) {
@@ -340,9 +352,10 @@ export class FakeAppliance {
             const config = await this.readScenarioConfig(current);
             writes ??= config.writes;
             flaky ??= config.flaky;
+            unavailable ??= config.unavailable;
             current = config.extends;
         }
-        return { folders, writes: writes ?? "accept", flaky: flaky ?? false };
+        return { folders, writes: writes ?? "accept", flaky: flaky ?? false, unavailable: unavailable ?? [] };
     }
 
     private async readScenarioConfig(scenario: string): Promise<ScenarioConfig> {
@@ -390,7 +403,8 @@ export class FakeAppliance {
 }
 
 /**
- * HTTP status the real Appliances send with a body: 404 for `{"error":{"code":404}}`, 400 for other errors.
+ * HTTP status the real Appliances send with a body: 404 for `{"error":{"code":404}}`, 503 for
+ * `{"error":{"code":503.01}}` (temporarily unavailable), 400 for other errors.
  *
  * @param body - Answer body
  */
@@ -399,7 +413,8 @@ function statusOf(body: string): number {
     if (!match) {
         return 200;
     }
-    return Number(match[1]) === 404 ? 404 : 400;
+    const status = Math.floor(Number(match[1]));
+    return status === 404 || status === 503 ? status : 400;
 }
 
 /**
