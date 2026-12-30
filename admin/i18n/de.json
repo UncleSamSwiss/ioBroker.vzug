@@ -7,5 +7,8 @@
     "Idle": "Leerlauf",
     "Unreachable": "Nicht erreichbar",
     "User settings": "Benutzereinstellungen",
-    "Firmware": "Firmware"
+    "Firmware": "Firmware",
+    "Username": "Benutzername",
+    "Only if the appliance requires a login": "Nur wenn das Gerät eine Anmeldung verlangt",
+    "Password": "Passwort"
 }

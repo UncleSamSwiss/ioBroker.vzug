@@ -78,6 +78,7 @@ export function createTestAdapter(): TestAdapter {
         extendObjectAsync: (id, obj) => adapter.extendObjectAsync(id, obj),
         getObjectAsync: id => adapter.getObjectAsync(id),
         getObjectsAsync: pattern => Promise.resolve(database.getObjects(full(pattern))),
+        getDeviceObjectsAsync: () => Promise.resolve(Object.values(database.getObjects(`${namespace}.*`, "device"))),
         delObjectAsync: (id, options) => {
             const fullId = full(id);
             for (const objectId of [...database.objects.keys()]) {

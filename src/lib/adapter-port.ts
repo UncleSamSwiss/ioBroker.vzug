@@ -23,6 +23,8 @@ export interface AdapterPort {
      * @param pattern - Pattern relative to the namespace, e.g. `12345_678901.settings.*`
      */
     getObjectsAsync(pattern: string): Promise<Record<string, ioBroker.Object>>;
+    /** Returns all device objects of the adapter instance. */
+    getDeviceObjectsAsync(): Promise<ioBroker.Object[]>;
     delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     /** Writes the state, also when the value didn't change (use it to confirm commands). */
@@ -57,6 +59,8 @@ export function createAdapterPort(adapter: ioBroker.Adapter): AdapterPort {
                 Object.entries(objects ?? {}).filter((entry): entry is [string, ioBroker.Object] => !!entry[1]),
             );
         },
+        getDeviceObjectsAsync: async () =>
+            Object.values(await adapter.getForeignObjectsAsync(`${adapter.namespace}.*`, "device")),
         delObjectAsync: (id, options) => adapter.delObjectAsync(id, options),
         getStateAsync: id => adapter.getStateAsync(id),
         setStateAsync: (id, state) => adapter.setStateAsync(id, state),
