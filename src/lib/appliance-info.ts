@@ -156,6 +156,7 @@ export class ApplianceInfo {
     private readonly client: ApplianceClient;
     private readonly deviceId: string;
     private readonly supports: { cloud: boolean; vzugHomeMode: boolean; errors: boolean };
+    private ecoInfoValue: unknown;
     private readonly ecoStates = new Set<string>();
 
     public constructor(port: AdapterPort, client: ApplianceClient, deviceId: string, meta: ApplianceMeta) {
@@ -194,6 +195,11 @@ export class ApplianceInfo {
         }
     }
 
+    /** The answer of `hh getEcoInfo` of the last poll (`undefined` if refused), shared with the door openings. */
+    public get ecoInfo(): unknown {
+        return this.ecoInfoValue;
+    }
+
     /** Reads all values from the Appliance and writes those that changed. */
     public async poll(): Promise<void> {
         const notifications = await this.read("ai", "getLastPUSHNotifications");
@@ -216,6 +222,7 @@ export class ApplianceInfo {
             }
         }
         const eco = await this.read("hh", "getEcoInfo");
+        this.ecoInfoValue = eco;
         if (eco !== undefined) {
             await this.writeEco(parseEcoInfo(eco));
         }

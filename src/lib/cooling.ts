@@ -223,9 +223,16 @@ export class CoolingExtension implements ZoneExtension {
     private readonly modeValues = new Map<Mode, string>();
     private hasDoors = false;
     private doors = new Map<string, DoorStats>();
+    private readonly ecoInfo: () => unknown;
 
-    public constructor(client: ApplianceClient) {
+    /**
+     * @param client - Client of the Appliance
+     * @param ecoInfo - The answer of `hh getEcoInfo` of the current poll (read once per poll for the Eco info and
+     *   the door openings), `undefined` if the Appliance didn't answer it
+     */
+    public constructor(client: ApplianceClient, ecoInfo: () => unknown) {
         this.client = client;
+        this.ecoInfo = ecoInfo;
     }
 
     public async setup(): Promise<void> {
@@ -236,8 +243,7 @@ export class CoolingExtension implements ZoneExtension {
                 this.modeValues.set(mode, raw.trim());
             }
         }
-        const ecoInfo = await this.optional(this.client.commandJson("hh", "getEcoInfo"));
-        this.doors = doorOpenings(ecoInfo);
+        this.doors = doorOpenings(this.ecoInfo());
         this.hasDoors = this.doors.size > 0;
     }
 
@@ -249,7 +255,7 @@ export class CoolingExtension implements ZoneExtension {
             }
         }
         if (this.hasDoors) {
-            const ecoInfo = await this.optional(this.client.commandJson("hh", "getEcoInfo"));
+            const ecoInfo = this.ecoInfo();
             if (ecoInfo !== undefined) {
                 this.doors = doorOpenings(ecoInfo);
             }

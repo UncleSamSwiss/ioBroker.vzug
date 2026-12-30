@@ -340,8 +340,9 @@ export class ApplianceSync {
             await this.optidos?.updateLevels(programs);
             this.lastStatus = status;
             this.statusPolled = true;
-            await this.updateZones(programs);
+            // the Eco info before the Zones: the door openings of fridges come from the same getEcoInfo answer
             await this.info?.poll();
+            await this.updateZones(programs);
             if (this.programControl) {
                 if (this.programsOutdated) {
                     await this.programControl.sync();
@@ -453,7 +454,7 @@ export class ApplianceSync {
             );
             this.zones = new ZoneFeature(this.port, this.client, deviceId, {
                 handlers: { ...COOLING_ZONES, ...HOB_ZONES, ...OVEN_ZONES },
-                extensions: cooling ? [new CoolingExtension(this.client)] : [],
+                extensions: cooling ? [new CoolingExtension(this.client, () => this.info?.ecoInfo)] : [],
                 hhApiVersion: this.meta?.hhApiVersion,
             });
         }

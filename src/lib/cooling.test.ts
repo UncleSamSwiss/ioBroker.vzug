@@ -218,6 +218,14 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
             await start();
         });
 
+        it("reads getEcoInfo once per poll for the eco values and the door openings", async () => {
+            assert.equal(fake.requests.filter(r => r.command === "getEcoInfo").length, 1, "first poll");
+            fake.clearRequests();
+            const { id, state } = await t.userWrites(`${DEVICE}.info.refresh`, true);
+            await manager?.handleStateChange(id, state);
+            assert.equal(fake.requests.filter(r => r.command === "getEcoInfo").length, 1, "refresh");
+        });
+
         it("creates one channel per door below the doors folder", () => {
             assert.equal(t.object(`${DEVICE}.doors`)?.type, "folder");
             assert.equal(t.object(`${DEVICE}.doors.door0`)?.type, "channel");
