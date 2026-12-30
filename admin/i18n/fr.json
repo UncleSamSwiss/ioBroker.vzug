@@ -7,5 +7,8 @@
     "Idle": "Au repos",
     "Unreachable": "Injoignable",
     "User settings": "Paramètres utilisateur",
-    "Firmware": "Micrologiciel"
+    "Firmware": "Micrologiciel",
+    "Username": "Nom d'utilisateur",
+    "Only if the appliance requires a login": "Uniquement si l'appareil exige une connexion",
+    "Password": "Mot de passe"
 }
