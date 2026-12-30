@@ -4,6 +4,7 @@ const { tests } = require("@iobroker/testing");
 const { FakeAppliance } = require("./lib/fake-appliance.ts");
 
 const V4000 = path.join(__dirname, "fixtures/adorawash-v4000");
+const DISH = path.join(__dirname, "fixtures/hass-vzug/adoradish-v6000");
 
 // Run integration tests - See https://github.com/ioBroker/testing for a detailed explanation and further options
 tests.integration(path.join(__dirname, ".."), {
@@ -132,6 +133,44 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(connection?.val, true);
                 const reachable = await harness.states.getStateAsync("vzug.0.12345_678901.info.reachable");
                 assert.equal(reachable?.val, true);
+            });
+        });
+        suite("With a fake AdoraDish V6000", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(DISH, "idle");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("creates the program folders and sends a program", async function () {
+                this.timeout(60_000);
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                instance.native.appliances = [{ host: fake.host }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const eco = await harness.objects.getObjectAsync("vzug.0.46126_182263.program.50");
+                assert.equal(eco?.type, "folder");
+                assert.equal(eco?.common.name.de, "Eco");
+                const dryPlus = await harness.states.getStateAsync("vzug.0.46126_182263.program.50.dryPlus");
+                assert.equal(dryPlus?.val, false);
+
+                await harness.states.setStateAsync("vzug.0.46126_182263.program.50.send", { val: true, ack: false });
+                for (let i = 0; i < 50 && fake.writes.length === 0; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                assert.equal(fake.writes[0]?.command, "setProgram");
+                assert.equal(JSON.parse(fake.writes[0]?.value ?? "{}").id, 50);
             });
         });
     },
