@@ -10,5 +10,16 @@
     "Firmware": "Прошивка",
     "Username": "Имя пользователя",
     "Only if the appliance requires a login": "Только если прибор требует входа в систему",
-    "Password": "Пароль"
+    "Password": "Пароль",
+    "Search the network": "Поиск в сети",
+    "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Находит устройства V-ZUG в локальной сети и добавляет их в таблицу; затем сохраните настройки",
+    "Found %s appliances, %s of them new in the table": "Найдено устройств: %s, новых в таблице: %s",
+    "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Ни одно устройство не ответило. Проверьте, что устройства включены и находятся в той же сети, или добавьте их по IP-адресу.",
+    "Found appliance": "Найденное устройство",
+    "Model and serial number, filled in by the search": "Модель и серийный номер, заполняются при поиске",
+    "Diagnostics": "Диагностика",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Собирает необработанные ответы устройства (без серийного номера, MAC-адреса и учетных данных), чтобы сообщить о проблеме. Сначала сохраните настройки.",
+    "Enter the IP address or host name of the appliance first": "Сначала введите IP-адрес или имя хоста устройства.",
+    "The appliance did not answer: check the IP address and save the settings": "Устройство не ответило: проверьте IP-адрес и сохраните настройки.",
+    "The appliance rejected the login: check username and password and save the settings": "Устройство отклонило вход в систему: проверьте имя пользователя и пароль и сохраните настройки."
 }

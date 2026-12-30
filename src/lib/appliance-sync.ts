@@ -3,13 +3,15 @@
  * Appliance's answers into objects and state values, and handles commands (`ack: false`) for its states.
  */
 import type { AdapterPort, Timer } from "./adapter-port.ts";
-import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance-client.ts";
+import { ApplianceClient, ApplianceError, type ApplianceMeta, type ProgramEntry } from "./appliance-client.ts";
 import { ApplianceInfo, versionAtLeast } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
+import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
 import { OptiDos } from "./optidos.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 import { UserSettings } from "./user-settings.ts";
+import { indexZones, ZoneFeature } from "./zones.ts";
 
 /** Time between two polls, in milliseconds, depending on what the Appliance does. */
 export interface PollIntervals {
@@ -88,6 +90,7 @@ export class ApplianceSync {
     private firmwareDueAt = 0;
     private readonly firmware: FirmwareSync;
     private stopped = false;
+    private zones: ZoneFeature | undefined;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
@@ -161,6 +164,9 @@ export class ApplianceSync {
             return true;
         }
         const relative = id.slice(this.port.namespace.length + 1);
+        if (this.zones && (await this.zones.handleStateChange(relative.slice(deviceId.length + 1), state))) {
+            return true;
+        }
         if (relative === `${deviceId}.info.refresh`) {
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
             this.settingsRequested = true;
@@ -299,6 +305,7 @@ export class ApplianceSync {
             await this.optidos?.updateLevels(programs);
             this.lastStatus = status;
             this.statusPolled = true;
+            await this.updateZones(programs);
             await this.info?.poll();
             this.loginRejectedValue = false;
             if (parts.firmware && this.deviceId) {
@@ -350,6 +357,22 @@ export class ApplianceSync {
         await this.settings.refresh();
         await this.optidos?.refresh();
         this.settingsReadAt = now;
+    }
+
+    /**
+     * Creates the Zone objects when the Appliance first reports Zones, and updates them.
+     *
+     * @param programs - Answer of `hh getProgram`
+     */
+    private async updateZones(programs: ProgramEntry[]): Promise<void> {
+        const deviceId = this.deviceId;
+        if (!this.zones && deviceId && indexZones(programs).size > 0) {
+            this.zones = new ZoneFeature(this.port, this.client, deviceId, {
+                handlers: { ...COOLING_ZONES },
+                extensions: [new CoolingExtension(this.client)],
+            });
+        }
+        await this.zones?.update(programs);
     }
 
     /**

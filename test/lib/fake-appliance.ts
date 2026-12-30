@@ -68,7 +68,8 @@ export function fixtureFileName(component: string, command: string, value?: stri
 }
 
 function isWriteCommand(command: string): boolean {
-    // User settings are written as set<command> / do<command> with the raw key, e.g. setspinningXat
+    // User settings are written as set<command> / do<command> with the raw key, e.g. setspinningXat;
+    // this also covers setProgram and setcmd<command> of the Zones
     return /^(set|do)./.test(command) || command === "checkUpdate";
 }
 
@@ -94,6 +95,8 @@ export class FakeAppliance {
     private readonly flakyFailed = new Set<string>();
     /** Values of accepted `set<command>` writes by command, reported by `getCommand` from then on. */
     private readonly settingValues = new Map<string, string>();
+    /** Answers changed by accepted writes, by fixture file name; cleared when the scenario changes. */
+    private readonly remembered = new Map<string, string>();
     private login: { username: string; password: string } | undefined;
 
     /**
@@ -143,6 +146,7 @@ export class FakeAppliance {
     public setScenario(scenario: string): void {
         this.scenario = scenario;
         this.flakyFailed.clear();
+        this.remembered.clear();
     }
 
     /**
@@ -244,7 +248,7 @@ export class FakeAppliance {
             }
         }
 
-        const body = await this.readFixture(scenario.folders, fileName);
+        const body = this.remembered.get(fileName) ?? (await this.readFixture(scenario.folders, fileName));
         if (body !== undefined) {
             return { status: statusOf(body), body: this.withSettingValue(command, value, body) };
         }
@@ -252,13 +256,66 @@ export class FakeAppliance {
             if (scenario.writes === "refuse") {
                 return { status: 404, body: ERROR_404 };
             }
-            const setting = /^set(.+)$/.exec(command);
-            if (scenario.writes === "accept" && setting && value !== undefined) {
-                this.settingValues.set(setting[1], value);
+            if (scenario.writes === "accept") {
+                const setting = /^set(.+)$/.exec(command);
+                if (setting && value !== undefined) {
+                    this.settingValues.set(setting[1], value);
+                }
+                await this.remember(scenario.folders, component, command, value);
             }
             return { status: 200, body: "" };
         }
         return { status: 404, body: ERROR_404 };
+    }
+
+    /**
+     * Changes the answers of later reads like the Appliance does after an accepted write:
+     * - `setcmd<Name>` with a value: `getcmd<Name>` answers that value.
+     * - `setProgram` with `{"zone":…, <key>: "<number>"}`: `set` of that key of the Zone in `getProgram` becomes
+     *   the number; for timed functions (every key except `temp`, whose `act` is measured) `act` too.
+     *
+     * @param folders - Scenario folders
+     * @param component - `ai` or `hh`
+     * @param command - The write command
+     * @param value - Its value
+     */
+    private async remember(folders: string[], component: string, command: string, value?: string): Promise<void> {
+        if (value === undefined) {
+            return;
+        }
+        if (command.startsWith("setcmd")) {
+            this.remembered.set(fixtureFileName(component, `getcmd${command.slice(6)}`), value);
+            return;
+        }
+        if (command !== "setProgram") {
+            return;
+        }
+        const change = JSON.parse(value) as Record<string, unknown>;
+        if (typeof change.zone !== "string") {
+            return;
+        }
+        const fileName = fixtureFileName(component, "getProgram");
+        const body = this.remembered.get(fileName) ?? (await this.readFixture(folders, fileName));
+        if (body === undefined) {
+            return;
+        }
+        const entries = JSON.parse(body) as Record<string, unknown>[];
+        const entry = entries.find(e => e.zone === change.zone);
+        if (!entry) {
+            return;
+        }
+        for (const [key, raw] of Object.entries(change)) {
+            const current = entry[key];
+            if (key === "zone" || typeof current !== "object" || current === null) {
+                continue;
+            }
+            const parameter = current as Record<string, unknown>;
+            parameter.set = Number(raw);
+            if (key !== "temp") {
+                parameter.act = Number(raw);
+            }
+        }
+        this.remembered.set(fileName, JSON.stringify(entries));
     }
 
     private async resolveScenario(name: string): Promise<ResolvedScenario> {

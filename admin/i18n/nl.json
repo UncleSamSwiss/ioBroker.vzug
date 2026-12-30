@@ -10,5 +10,16 @@
     "Firmware": "Firmware",
     "Username": "Gebruikersnaam",
     "Only if the appliance requires a login": "Alleen als het apparaat een aanmelding vereist",
-    "Password": "Wachtwoord"
+    "Password": "Wachtwoord",
+    "Search the network": "Netwerk doorzoeken",
+    "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Vindt V-ZUG-apparaten in het lokale netwerk en voegt ze toe aan de tabel; sla daarna de instellingen op",
+    "Found %s appliances, %s of them new in the table": "%s apparaten gevonden, waarvan %s nieuw in de tabel",
+    "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Geen apparaat heeft geantwoord. Controleer of de apparaten zijn ingeschakeld en in hetzelfde netwerk zitten, of voeg ze toe via hun IP-adres.",
+    "Found appliance": "Gevonden apparaat",
+    "Model and serial number, filled in by the search": "Model en serienummer, ingevuld door de zoekopdracht",
+    "Diagnostics": "Diagnostiek",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Verzamelt de onbewerkte antwoorden van het apparaat (zonder serienummer, MAC-adres en inloggegevens) om een probleem te melden. Sla eerst de instellingen op.",
+    "Enter the IP address or host name of the appliance first": "Voer eerst het IP-adres of de hostnaam van het apparaat in",
+    "The appliance did not answer: check the IP address and save the settings": "Het apparaat antwoordde niet: controleer het IP-adres en sla de instellingen op",
+    "The appliance rejected the login: check username and password and save the settings": "Het apparaat heeft de login afgewezen: controleer gebruikersnaam en wachtwoord en sla de instellingen op"
 }
