@@ -26,6 +26,11 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
+| `src/lib/program-control.ts`   | Program folders, Program drafts, send/reset/stop and the JSON command (types in `PROGRAM_APPLIANCE_TYPES`)|
+| `src/lib/program-drafts.ts`    | Pure: draft parameters from `getProgram {"id":N}`, valid values, `setProgram` requests by hh API version  |
+| `src/lib/program-names.ts`     | Program ID → name (table, else reported name, else "Program <id>")                                        |
+| `src/lib/program-table.ts`     | Generated program table of hass-vzug (MIT notice inside), names in all 11 languages                       |
+| `src/lib/program-texts.ts`     | Translated names of the program objects and known draft parameters                                        |
 
 ## Tests
 
@@ -53,3 +58,7 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
 `adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+
+`hass-vzug/` holds fixtures converted from the Home Assistant integration (MIT, `LICENSE` next to them); `hass-vzug/README.md` lists which answers are made up. `hass-vzug/adoradish-v6000`: `idle` (with a `getProgram {"id":N}` answer per program), `selected` (Eco selected), `running` (Eco running), `shorter-delay` (Eco with a smaller start delay range).
+
+`src/lib/program-table.ts` was generated once from hass-vzug's `custom_components/vzug/programs.json` (ID → key) and `translations/{en,de,fr}.json` (`entity.select.program_select.state`); the other languages were filled with `translate-adapter translate --base <en.json>` and checked for English leftovers. To update it, repeat these steps and keep the license header.

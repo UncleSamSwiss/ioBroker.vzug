@@ -5,6 +5,7 @@
 import type { AdapterPort, Timer } from "./adapter-port.ts";
 import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance-client.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
+import { ProgramControl } from "./program-control.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 
 /** Time between two polls, in milliseconds, depending on what the Appliance does. */
@@ -49,6 +50,9 @@ export class ApplianceSync {
     private polling: Promise<void> | undefined;
     private pollAgain = false;
     private stopped = false;
+    private programControl: ProgramControl | undefined;
+    /** The Programs are read again on the next poll (at start and after the refresh button). */
+    private programsOutdated = true;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
@@ -111,7 +115,10 @@ export class ApplianceSync {
         const relative = id.slice(this.port.namespace.length + 1);
         if (relative === `${deviceId}.info.refresh`) {
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
+            this.programsOutdated = true;
             await this.refresh();
+        } else if (this.programControl) {
+            await this.programControl.handleStateChange(relative, state);
         }
         return true;
     }
@@ -165,6 +172,14 @@ export class ApplianceSync {
                 const meta = await this.client.readMeta();
                 await this.createObjects(meta);
                 this.meta = meta;
+                if (ProgramControl.accepts(meta.type)) {
+                    this.programControl = new ProgramControl(this.port, this.client, {
+                        deviceId: deviceIdOf(meta.serial),
+                        hhApiVersion: meta.hhApiVersion,
+                        isRunning: () => this.lastStatus?.state === "running",
+                        refresh: () => this.refresh(),
+                    });
+                }
             }
             const device = await this.client.getAiDeviceStatus();
             const programs = await this.client.getProgram().catch((e: unknown) => {
@@ -177,6 +192,13 @@ export class ApplianceSync {
             const status = deriveProgramStatus(device, programs);
             await this.writeStatus(status, fetchedAt);
             this.lastStatus = status;
+            if (this.programControl) {
+                if (this.programsOutdated) {
+                    await this.programControl.sync();
+                    this.programsOutdated = false;
+                }
+                await this.programControl.writeStatus(programs);
+            }
             await this.setReachable(true);
         } catch (e) {
             if (this.stopped) {
