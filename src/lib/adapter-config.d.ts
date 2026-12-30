@@ -3,7 +3,25 @@
 // Augment the globally declared type ioBroker.AdapterConfig
 declare global {
     namespace ioBroker {
-        interface AdapterConfig {}
+        /** One row of the Appliance table. */
+        interface ApplianceConfig {
+            /** IP address or host name, optionally with `:port` */
+            host: string;
+        }
+
+        interface AdapterConfig {
+            appliances: ApplianceConfig[];
+            /** Polling interval while a program runs, in seconds */
+            intervalRunning: number;
+            /** Polling interval while no program runs, in seconds */
+            intervalIdle: number;
+            /** Polling interval of an unreachable Appliance, in minutes */
+            intervalUnreachable: number;
+            /** Polling interval of the User settings, in minutes */
+            intervalSettings: number;
+            /** Polling interval of the firmware, in hours */
+            intervalFirmware: number;
+        }
     }
 }
 

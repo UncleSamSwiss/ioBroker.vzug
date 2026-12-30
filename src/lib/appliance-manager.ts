@@ -1,0 +1,92 @@
+/**
+ * Runs one Appliance sync per configured Appliance and keeps `info.connection` true only while every
+ * Appliance is reachable. `main.ts` is a thin shell around it.
+ */
+import type { AdapterPort } from "./adapter-port.ts";
+import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
+
+/** One row of the Appliance table. */
+export interface ApplianceOptions {
+    /** IP address or host name, optionally with `:port`. */
+    host: string;
+}
+
+export interface ManagerOptions {
+    appliances: ApplianceOptions[];
+    intervals: PollIntervals;
+    /** Wait before the retry of a failed request (default 1 s). */
+    retryDelayMs?: number;
+    /** Timeout of one request (default 10 s). */
+    timeoutMs?: number;
+}
+
+/** Runs the Appliance syncs of the adapter instance. */
+export class ApplianceManager {
+    private readonly port: AdapterPort;
+    private readonly options: ManagerOptions;
+    private readonly syncs: ApplianceSync[] = [];
+    private connected: boolean | undefined;
+
+    public constructor(port: AdapterPort, options: ManagerOptions) {
+        this.port = port;
+        this.options = options;
+    }
+
+    /** Starts all Appliance syncs; resolves when each one finished its first poll. */
+    public async start(): Promise<void> {
+        await this.setConnection(false);
+        const hosts = this.options.appliances.map(a => a.host.trim()).filter(host => host !== "");
+        if (hosts.length === 0) {
+            this.port.log.warn("No Appliance is configured: add one in the adapter settings");
+            return;
+        }
+        for (const host of hosts) {
+            this.syncs.push(
+                new ApplianceSync(this.port, {
+                    host,
+                    intervals: this.options.intervals,
+                    retryDelayMs: this.options.retryDelayMs,
+                    timeoutMs: this.options.timeoutMs,
+                    onReachableChange: () => this.updateConnection(),
+                }),
+            );
+        }
+        await Promise.all(this.syncs.map(sync => sync.start()));
+    }
+
+    /** Stops all timers and requests. */
+    public stop(): void {
+        for (const sync of this.syncs) {
+            sync.stop();
+        }
+    }
+
+    /**
+     * Passes a state change to the Appliance it belongs to.
+     *
+     * @param id - Full state ID
+     * @param state - The new state
+     */
+    public async handleStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
+        for (const sync of this.syncs) {
+            if (await sync.handleStateChange(id, state)) {
+                return;
+            }
+        }
+    }
+
+    private updateConnection(): void {
+        const connected = this.syncs.length > 0 && this.syncs.every(sync => sync.reachable);
+        this.setConnection(connected).catch((e: unknown) =>
+            this.port.log.error(`Cannot write info.connection: ${String(e)}`),
+        );
+    }
+
+    private async setConnection(connected: boolean): Promise<void> {
+        if (this.connected === connected) {
+            return;
+        }
+        this.connected = connected;
+        await this.port.setStateAsync("info.connection", { val: connected, ack: true });
+    }
+}

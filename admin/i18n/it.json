@@ -1,3 +1,11 @@
 {
-    "vzug adapter settings": "Impostazioni dell'adattatore per vzug"
+    "Appliances": "Apparecchi",
+    "IP address or host name": "Indirizzo IP o nome host",
+    "Optionally with a port, e.g. 192.168.1.20:8080": "Facoltativamente con una porta, ad es. 192.168.1.20:8080",
+    "Polling intervals": "Intervalli di interrogazione",
+    "Program running": "Programma in corso",
+    "Idle": "Inattivo",
+    "Unreachable": "Non raggiungibile",
+    "User settings": "Impostazioni utente",
+    "Firmware": "Firmware"
 }

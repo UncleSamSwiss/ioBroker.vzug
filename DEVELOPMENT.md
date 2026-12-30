@@ -1,0 +1,55 @@
+# Development
+
+The adapter is TypeScript that runs without a build step (see `AGENTS.md`). Node.js 22 and npm come from the Nix dev shell (`flake.nix`, loaded by direnv).
+
+| Command                    | What it does                                                      |
+| -------------------------- | ----------------------------------------------------------------- |
+| `npm run check`            | Type-checks the code                                              |
+| `npm run lint`             | ESLint and Prettier                                               |
+| `npm run test:unit`        | Unit tests (`src/**/*.test.ts`, Mocha with ts-node)               |
+| `npm test`                 | Unit tests and package tests                                      |
+| `npm run test:integration` | Starts a real js-controller with the adapter and a fake Appliance |
+| `npm run translate`        | Translates new English texts in `admin/i18n/en.json`              |
+
+Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they work with ts-node (unit tests), tsx (js-controller) and Node.js type stripping alike.
+
+## Modules
+
+| File                           | Purpose                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`                  | Thin adapter shell: reads the config, runs the Appliance manager, forwards state changes, stops on unload |
+| `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                              |
+| `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`  |
+| `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                  |
+| `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                      |
+| `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
+| `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
+| `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
+| `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
+
+## Tests
+
+The main tests (`src/lib/appliance-manager.test.ts`) drive the Appliance manager the way ioBroker and the Appliance do: a fake Appliance (`test/lib/fake-appliance.ts`, a real `node:http` server) answers from fixture files, and the manager writes into the mocked adapter of `@iobroker/testing`, wrapped by `test/lib/test-adapter.ts`. The wrapper adds what the mock lacks (recursive `delObjectAsync`) and uses manual timers: a test sees the scheduled poll delays (`pendingTimers()`) and runs them itself (`fireTimers()`).
+
+`test/integration.js` starts the adapter in a real js-controller, configured to a fake Appliance on `127.0.0.1:<random port>`.
+
+### Fixtures
+
+```
+test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v4000
+    <scenario>/                     one folder per scenario, e.g. running, finished, idle, standby
+        scenario.json               optional, see below
+        <component>_<command>[_<value>_].json
+```
+
+- A fixture file holds exactly the body the Appliance sends (JSON or plain text). Its name is `<component>_<command>` plus, for requests with a value, `_<value>_` with every character except `A-Z`, `a-z`, `0-9` replaced by `_` (`fixtureFileName()` in the fake). Examples: `ai_getDeviceStatus.json`, `hh_getCommand_spinningXat_.json`, `hh_getProgram___id__3000__.json` for `getProgram` with `{"id":3000}`.
+- A body `{"error":{"code":404}}` is answered with HTTP 404, other `{"error":…}` bodies with HTTP 400, everything else with 200. A missing file is answered with 404 `{"error":{"code":404}}`, like an unknown command.
+- `scenario.json`:
+    - `"extends": "<scenario>"`: answers that the folder doesn't have come from that scenario (chains are allowed). A scenario folder therefore only holds the files that differ.
+    - `"writes": "accept" | "refuse"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby). A write with its own fixture file gets that file.
+    - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
+- In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`.
+
+To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
+
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.

@@ -1,5 +1,109 @@
 {
     "i18n": true,
     "type": "panel",
-    "items": {}
+    "items": {
+        "appliancesHeader": {
+            "type": "header",
+            "text": "Appliances",
+            "size": 3,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "appliances": {
+            "type": "table",
+            "label": "Appliances",
+            "uniqueColumns": ["host"],
+            "useCardFor": ["xs", "sm"],
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12,
+            "items": [
+                {
+                    "type": "text",
+                    "attr": "host",
+                    "title": "IP address or host name",
+                    "help": "Optionally with a port, e.g. 192.168.1.20:8080",
+                    "default": "",
+                    "width": "100%"
+                }
+            ]
+        },
+        "intervalsHeader": {
+            "type": "header",
+            "text": "Polling intervals",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "intervalRunning": {
+            "type": "number",
+            "label": "Program running",
+            "min": 10,
+            "unit": "s",
+            "default": 30,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalIdle": {
+            "type": "number",
+            "label": "Idle",
+            "min": 10,
+            "unit": "s",
+            "default": 60,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalUnreachable": {
+            "type": "number",
+            "label": "Unreachable",
+            "min": 1,
+            "unit": "min",
+            "default": 5,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalSettings": {
+            "type": "number",
+            "label": "User settings",
+            "min": 5,
+            "unit": "min",
+            "default": 60,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalFirmware": {
+            "type": "number",
+            "label": "Firmware",
+            "min": 1,
+            "unit": "h",
+            "default": 6,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        }
+    }
 }

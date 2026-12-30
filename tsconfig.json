@@ -7,6 +7,7 @@
         // do not compile anything, this file is just to configure type checking
         // TypeScript files are executed directly without transpilation
         "noEmit": true,
+        "allowImportingTsExtensions": true,
 
         // check JS files
         "allowJs": true,
@@ -21,7 +22,7 @@
 
         // @tsconfig/node22 only includes the Node.js typings, so the typings
         // of the test runner (mocha, installed with @iobroker/testing) must be listed here
-        "types": ["node", "mocha"],
+        "types": ["node", "mocha", "iobroker"],
 
         // If you want to disable the stricter type checks (not recommended), uncomment the following line
         // "strict": false,
@@ -37,6 +38,10 @@
 
         "sourceMap": true,
         "inlineSourceMap": false
+    },
+    // let ts-node (unit tests) load the global declarations like src/lib/adapter-config.d.ts
+    "ts-node": {
+        "files": true
     },
     "include": ["src/**/*.ts", "test/**/*.ts"],
     "exclude": ["node_modules/**", "widgets/**"]

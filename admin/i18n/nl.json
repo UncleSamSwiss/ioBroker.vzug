@@ -1,3 +1,11 @@
 {
-    "vzug adapter settings": "Adapterinstellingen voor vzug"
+    "Appliances": "Apparaten",
+    "IP address or host name": "IP-adres of hostnaam",
+    "Optionally with a port, e.g. 192.168.1.20:8080": "Optioneel met een poort, bijv. 192.168.1.20:8080",
+    "Polling intervals": "Pollingintervallen",
+    "Program running": "Programma loopt",
+    "Idle": "Inactief",
+    "Unreachable": "Onbereikbaar",
+    "User settings": "Gebruikersinstellingen",
+    "Firmware": "Firmware"
 }

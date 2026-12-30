@@ -1,5 +1,50 @@
 const path = require("path");
+const assert = require("node:assert/strict");
 const { tests } = require("@iobroker/testing");
+const { FakeAppliance } = require("./lib/fake-appliance.ts");
+
+const V4000 = path.join(__dirname, "fixtures/adorawash-v4000");
 
 // Run integration tests - See https://github.com/ioBroker/testing for a detailed explanation and further options
-tests.integration(path.join(__dirname, ".."));
+tests.integration(path.join(__dirname, ".."), {
+    defineAdditionalTests({ suite }) {
+        suite("With a fake AdoraWash V4000", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(V4000, "running");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("creates the device and sets info.connection", async function () {
+                this.timeout(60_000);
+                // changeAdapterConfig() merges arrays into index-keyed objects, so write the table directly
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                instance.native.appliances = [{ host: fake.host }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const connection = await harness.states.getStateAsync("vzug.0.info.connection");
+                assert.equal(connection?.val, true);
+                assert.equal(connection?.ack, true);
+
+                const device = await harness.objects.getObjectAsync("vzug.0.12345_678901");
+                assert.equal(device?.type, "device");
+                assert.equal(device?.common.name, "AdoraWash V4000");
+
+                const state = await harness.states.getStateAsync("vzug.0.12345_678901.status.state");
+                assert.equal(state?.val, "running");
+                assert.equal(state?.ack, true);
+            });
+        });
+    },
+});

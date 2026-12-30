@@ -1,0 +1,58 @@
+/**
+ * The narrow part of the ioBroker adapter that the Appliance modules use. `main.ts` builds it from the real
+ * adapter with `createAdapterPort()`; the tests build it from the mocks of `@iobroker/testing`.
+ */
+
+/** A scheduled callback. */
+export interface Timer {
+    /** Stops the timer; the callback doesn't run. */
+    cancel(): void;
+}
+
+/** What the Appliance modules need from the adapter. */
+export interface AdapterPort {
+    /** `<adapter>.<instance>`, e.g. `vzug.0`. */
+    readonly namespace: string;
+    readonly log: ioBroker.Logger;
+    setObjectNotExistsAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
+    extendObjectAsync(id: string, obj: ioBroker.PartialObject): Promise<unknown>;
+    getObjectAsync(id: string): Promise<ioBroker.Object | null | undefined>;
+    delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
+    getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
+    /** Writes the state, also when the value didn't change (use it to confirm commands). */
+    setStateAsync(id: string, state: ioBroker.SettableState): Promise<unknown>;
+    /** Writes the state only when the value changed (use it for polled values). */
+    setStateChangedAsync(id: string, state: ioBroker.SettableState): Promise<unknown>;
+    subscribeStatesAsync(pattern: string): Promise<unknown>;
+    /**
+     * Runs the callback once after `ms` milliseconds (with the adapter's own timers, which stop on unload).
+     *
+     * @param callback - Function to run
+     * @param ms - Delay in milliseconds
+     */
+    setTimer(callback: () => void, ms: number): Timer;
+}
+
+/**
+ * Builds the port from the real adapter.
+ *
+ * @param adapter - The adapter instance
+ */
+export function createAdapterPort(adapter: ioBroker.Adapter): AdapterPort {
+    return {
+        namespace: adapter.namespace,
+        log: adapter.log,
+        setObjectNotExistsAsync: (id, obj) => adapter.setObjectNotExistsAsync(id, obj),
+        extendObjectAsync: (id, obj) => adapter.extendObjectAsync(id, obj),
+        getObjectAsync: id => adapter.getObjectAsync(id),
+        delObjectAsync: (id, options) => adapter.delObjectAsync(id, options),
+        getStateAsync: id => adapter.getStateAsync(id),
+        setStateAsync: (id, state) => adapter.setStateAsync(id, state),
+        setStateChangedAsync: (id, state) => adapter.setStateChangedAsync(id, state),
+        subscribeStatesAsync: pattern => adapter.subscribeStatesAsync(pattern),
+        setTimer: (callback, ms) => {
+            const handle = adapter.setTimeout(callback, ms);
+            return { cancel: () => adapter.clearTimeout(handle) };
+        },
+    };
+}

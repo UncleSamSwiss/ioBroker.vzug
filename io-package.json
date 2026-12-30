@@ -75,7 +75,14 @@
             }
         ]
     },
-    "native": {},
+    "native": {
+        "appliances": [],
+        "intervalRunning": 30,
+        "intervalIdle": 60,
+        "intervalUnreachable": 5,
+        "intervalSettings": 60,
+        "intervalFirmware": 6
+    },
     "objects": [],
     "instanceObjects": [
         {

@@ -1,3 +1,11 @@
 {
-    "vzug adapter settings": "Настройки адаптера для vzug"
+    "Appliances": "Приборы",
+    "IP address or host name": "IP-адрес или имя хоста",
+    "Optionally with a port, e.g. 192.168.1.20:8080": "При необходимости с портом, например 192.168.1.20:8080",
+    "Polling intervals": "Интервалы опроса",
+    "Program running": "Программа выполняется",
+    "Idle": "Ожидание",
+    "Unreachable": "Недоступен",
+    "User settings": "Пользовательские настройки",
+    "Firmware": "Прошивка"
 }
