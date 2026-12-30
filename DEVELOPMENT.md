@@ -25,6 +25,8 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
+| `src/lib/user-settings.ts`     | User settings tree `settings.<category>.<command>`: read, create/update/delete objects, send changes      |
+| `src/lib/confirmed-write.ts`   | Sends a change and acks the Appliance's real value; Standby / V-ZUG-Home mode warning on a refusal (404)  |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
 
 ## Tests
@@ -46,10 +48,10 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 - A body `{"error":{"code":404}}` is answered with HTTP 404, other `{"error":…}` bodies with HTTP 400, everything else with 200. A missing file is answered with 404 `{"error":{"code":404}}`, like an unknown command.
 - `scenario.json`:
     - `"extends": "<scenario>"`: answers that the folder doesn't have come from that scenario (chains are allowed). A scenario folder therefore only holds the files that differ.
-    - `"writes": "accept" | "refuse"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby). A write with its own fixture file gets that file.
+    - `"writes": "accept" | "refuse" | "ignore"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby), `ignore` with 200 but without changing anything. A write with its own fixture file gets that file. After an accepted `set<command>` with a value, `getCommand <command>` reports that value (like a changed User setting).
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
 - In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`.
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
-`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. Made up from the recorded answers (not recorded): `display-only` (Standby with V-ZUG-Home mode 1), `ignores-writes` (writes accepted, values unchanged) and `settings-changed` (User settings after a firmware update: a category, a setting and options removed, a setting added).

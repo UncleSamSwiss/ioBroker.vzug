@@ -17,13 +17,17 @@ export interface FakeRequest {
 }
 
 /** How the fake answers write commands (`set*`, `do*`, `checkUpdate`) without their own fixture file. */
-export type WritePolicy = "accept" | "refuse";
+export type WritePolicy = "accept" | "refuse" | "ignore";
 
 /** Contents of an optional `scenario.json` in a scenario folder. */
 interface ScenarioConfig {
     /** Scenario folder to take every answer from that this folder doesn't have. */
     extends?: string;
-    /** `accept` (default): HTTP 200 with an empty body. `refuse`: HTTP 404 `{"error":{"code":404}}` (Standby). */
+    /**
+     * `accept` (default): HTTP 200 with an empty body, and `getCommand` reports the value of an accepted
+     * `set<command>` from then on. `refuse`: HTTP 404 `{"error":{"code":404}}` (Standby). `ignore`: HTTP 200 with
+     * an empty body, but the value doesn't change.
+     */
     writes?: WritePolicy;
     /** Every read fails once with `{"error":{"code":400.03}}` before it succeeds, alternating. */
     flaky?: boolean;
@@ -60,7 +64,8 @@ export function fixtureFileName(component: string, command: string, value?: stri
 }
 
 function isWriteCommand(command: string): boolean {
-    return /^(set|do)[A-Z]/.test(command) || command === "checkUpdate";
+    // User settings are written as set<command> / do<command> with the raw key, e.g. setspinningXat
+    return /^(set|do)./.test(command) || command === "checkUpdate";
 }
 
 /** Fake V-ZUG Appliance. */
@@ -81,6 +86,8 @@ export class FakeAppliance {
     private concurrent = 0;
     private failures: Failure[] = [];
     private readonly flakyFailed = new Set<string>();
+    /** Values of accepted `set<command>` writes by command, reported by `getCommand` from then on. */
+    private readonly settingValues = new Map<string, string>();
 
     /**
      * @param fixtureDir - Absolute path of the Appliance's fixture folder (holds one folder per scenario)
@@ -214,10 +221,17 @@ export class FakeAppliance {
 
         const body = await this.readFixture(scenario.folders, fileName);
         if (body !== undefined) {
-            return { status: statusOf(body), body };
+            return { status: statusOf(body), body: this.withSettingValue(command, value, body) };
         }
         if (write) {
-            return scenario.writes === "refuse" ? { status: 404, body: ERROR_404 } : { status: 200, body: "" };
+            if (scenario.writes === "refuse") {
+                return { status: 404, body: ERROR_404 };
+            }
+            const setting = /^set(.+)$/.exec(command);
+            if (scenario.writes === "accept" && setting && value !== undefined) {
+                this.settingValues.set(setting[1], value);
+            }
+            return { status: 200, body: "" };
         }
         return { status: 404, body: ERROR_404 };
     }
@@ -251,6 +265,23 @@ export class FakeAppliance {
             }
             throw e;
         }
+    }
+
+    /**
+     * Puts the value of an accepted `set<command>` into the answer of `getCommand <command>`, like the
+     * Appliance reports a changed User setting.
+     *
+     * @param command - The command of the request
+     * @param value - Its value parameter
+     * @param body - The fixture answer
+     */
+    private withSettingValue(command: string, value: string | undefined, body: string): string {
+        const changed = value === undefined ? undefined : this.settingValues.get(value);
+        if (command !== "getCommand" || changed === undefined) {
+            return body;
+        }
+        const parsed = JSON.parse(body) as Record<string, unknown>;
+        return JSON.stringify({ ...parsed, value: changed });
     }
 
     private async readFixture(folders: string[], fileName: string): Promise<string | undefined> {

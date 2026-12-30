@@ -39,6 +39,7 @@ export function managerOptionsFromConfig(config: ioBroker.AdapterConfig): Manage
             idleMs: intervalMs(config, "intervalIdle"),
             unreachableMs: intervalMs(config, "intervalUnreachable"),
         },
+        settingsMs: intervalMs(config, "intervalSettings"),
     };
 }
 

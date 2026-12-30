@@ -14,6 +14,8 @@ export interface ApplianceOptions {
 export interface ManagerOptions {
     appliances: ApplianceOptions[];
     intervals: PollIntervals;
+    /** Time between two reads of the User settings (default 1 h). */
+    settingsMs?: number;
     /** Wait before the retry of a failed request (default 1 s). */
     retryDelayMs?: number;
     /** Timeout of one request (default 10 s). */
@@ -45,6 +47,7 @@ export class ApplianceManager {
                 new ApplianceSync(this.port, {
                     host,
                     intervals: this.options.intervals,
+                    settingsMs: this.options.settingsMs,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
                     onReachableChange: () => this.updateConnection(),

@@ -77,6 +77,7 @@ export function createTestAdapter(): TestAdapter {
         setObjectNotExistsAsync: (id, obj) => adapter.setObjectNotExistsAsync(id, obj),
         extendObjectAsync: (id, obj) => adapter.extendObjectAsync(id, obj),
         getObjectAsync: id => adapter.getObjectAsync(id),
+        getObjectsAsync: pattern => Promise.resolve(database.getObjects(full(pattern))),
         delObjectAsync: (id, options) => {
             const fullId = full(id);
             for (const objectId of [...database.objects.keys()]) {

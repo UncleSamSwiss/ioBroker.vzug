@@ -45,6 +45,17 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(state?.val, "running");
                 assert.equal(state?.ack, true);
             });
+
+            it("shows the User settings", async () => {
+                const setting = await harness.objects.getObjectAsync(
+                    "vzug.0.12345_678901.settings.settings.spinningXat",
+                );
+                assert.equal(setting?.common.name, "Schleudern");
+                assert.equal(setting?.common.write, true);
+                const state = await harness.states.getStateAsync("vzug.0.12345_678901.settings.settings.spinningXat");
+                assert.equal(state?.val, "1600");
+                assert.equal(state?.ack, true);
+            });
         });
     },
 });
