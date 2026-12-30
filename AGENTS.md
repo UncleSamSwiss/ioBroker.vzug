@@ -21,6 +21,8 @@ Read this file completely before you change anything. ioBroker changes faster th
 
 ## Commands
 
+The tooling (Node.js 22 and npm) comes from the Nix dev shell in `flake.nix`, loaded by direnv (`.envrc`). Run the commands below inside it: `direnv exec . <command>` when your shell does not load direnv itself.
+
 - `npm run check`: type-check the code.
 - `npm run lint`: ESLint with `@iobroker/eslint-config` and Prettier.
 - `npm test`: unit tests and package tests (`package.json` and `io-package.json`).

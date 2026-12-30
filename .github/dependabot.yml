@@ -29,3 +29,13 @@ updates:
     open-pull-requests-limit: 15
     assignees:
       - UncleSamSwiss
+
+  - package-ecosystem: nix
+    # Updates flake.lock only, within the nixpkgs branch named in flake.nix.
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "10 4 6 * *"
+      timezone: "Europe/Berlin"
+    assignees:
+      - UncleSamSwiss
