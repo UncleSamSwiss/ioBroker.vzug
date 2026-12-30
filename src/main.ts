@@ -24,7 +24,10 @@ class Vzug extends utils.Adapter {
      * Is called when databases are connected and adapter received configuration.
      */
     private async onReady(): Promise<void> {
-        this.manager = new ApplianceManager(createAdapterPort(this), managerOptionsFromConfig(this.config));
+        this.manager = new ApplianceManager(
+            createAdapterPort(this),
+            managerOptionsFromConfig(this.config, value => this.decrypt(value)),
+        );
         try {
             await this.manager.start();
         } catch (e) {

@@ -10,6 +10,10 @@ import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
 export interface ApplianceOptions {
     /** IP address or host name, optionally with `:port`. */
     host: string;
+    /** Username for the login; no login when empty. */
+    username?: string;
+    /** Password for the login (already decrypted). */
+    password?: string;
 }
 
 export interface ManagerOptions {
@@ -39,15 +43,25 @@ export class ApplianceManager {
      */
     public async start(): Promise<void> {
         await this.setConnection(false);
-        const hosts = [...new Set(this.options.appliances.map(a => a.host.trim()).filter(host => host !== ""))];
+        // One sync per host: the first row of a host wins
+        const appliances = new Map<string, ApplianceOptions>();
+        for (const a of this.options.appliances) {
+            const host = a.host.trim();
+            if (host !== "" && !appliances.has(host)) {
+                appliances.set(host, { ...a, host });
+            }
+        }
+        const hosts = [...appliances.keys()];
         if (hosts.length === 0) {
             this.port.log.warn("No Appliance is configured: add one in the adapter settings");
         }
         const known = await knownDeviceIds(this.port, hosts);
-        for (const host of hosts) {
+        for (const { host, username, password } of appliances.values()) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
                     host,
+                    username,
+                    password,
                     intervals: this.options.intervals,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
@@ -61,6 +75,11 @@ export class ApplianceManager {
             this.port,
             this.syncs.map(sync => ({ host: sync.host, deviceId: sync.deviceId })),
         );
+    }
+
+    /** Hosts of the Appliances that rejected the login (or require one) at their last poll. */
+    public loginRejectedHosts(): string[] {
+        return this.syncs.filter(sync => sync.loginRejected).map(sync => sync.host);
     }
 
     /** Stops all timers and requests. */
