@@ -10,7 +10,8 @@ import {
     type ApplianceMeta,
     type ProgramEntry,
 } from "./appliance-client.ts";
-import { ApplianceInfo, versionAtLeast } from "./appliance-info.ts";
+import { versionAtLeast } from "./api-version.ts";
+import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
@@ -311,8 +312,7 @@ export class ApplianceSync {
                 this.settings = new UserSettings(this.port, this.client, deviceIdOf(meta.serial));
                 if (meta.type === "WA") {
                     // an Appliance that doesn't report its hh API version is treated as older than 1.12
-                    const fromUserSettings =
-                        meta.hhApiVersion !== undefined && versionAtLeast(meta.hhApiVersion, [1, 12]);
+                    const fromUserSettings = versionAtLeast(meta.hhApiVersion, [1, 12], "old");
                     this.optidos = new OptiDos(this.port, this.client, deviceIdOf(meta.serial), fromUserSettings);
                 }
                 if (ProgramControl.accepts(meta.type)) {

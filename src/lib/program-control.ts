@@ -4,6 +4,7 @@
  * `program.command` and `status.selectedProgram`. Only for Appliance types that accept programs over the network.
  */
 import type { AdapterPort } from "./adapter-port.ts";
+import { versionAtLeast } from "./api-version.ts";
 import { ApplianceError, isRecord, type ApplianceClient, type ProgramEntry } from "./appliance-client.ts";
 import { programControlAllowed } from "./hob.ts";
 import {
@@ -11,7 +12,6 @@ import {
     programCommand,
     setProgramRequests,
     validDraftValue,
-    versionAtLeast,
     type DraftParameter,
     type DraftValue,
 } from "./program-drafts.ts";
@@ -373,7 +373,7 @@ export class ProgramControl {
 
     private async stop(id: string, state: ioBroker.State): Promise<void> {
         try {
-            if (versionAtLeast(this.options.hhApiVersion, [1, 3, 0])) {
+            if (versionAtLeast(this.options.hhApiVersion, [1, 3, 0], "old")) {
                 await this.setProgram({ status: "idle" }, "Stopping the program");
             } else {
                 await this.request("Stopping the program", () => this.client.commandText("hh", "doTurnOff"));

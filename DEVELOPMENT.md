@@ -15,39 +15,40 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 
 ## Modules
 
-| File                           | Purpose                                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `src/main.ts`                  | Thin adapter shell: reads the config, runs the Appliance manager, forwards state changes, stops on unload |
-| `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                              |
-| `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`  |
-| `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                  |
-| `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones        |
-| `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                      |
-| `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, reads retried once, typed `ApplianceError`)                 |
-| `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                          |
-| `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
-| `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
-| `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm          |
-| `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
-| `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
-| `src/lib/hob.ts`               | Hob cooking Zones (power level, pan detection, read-only); `programControlAllowed()` (never for hobs)     |
+| File                           | Purpose                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `src/main.ts`                  | Thin adapter shell: reads the config, runs the Appliance manager, forwards state changes, stops on unload   |
+| `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                                |
+| `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`    |
+| `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                    |
+| `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones          |
+| `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                        |
+| `src/lib/api-version.ts`       | `versionAtLeast()`: API version checks with an explicit policy for unknown versions                         |
+| `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, reads retried once, typed `ApplianceError`)              |
+| `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                            |
+| `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                                 |
+| `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                          |
+| `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm            |
+| `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts          |
+| `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                        |
+| `src/lib/hob.ts`               | Hob cooking Zones (power level, pan detection, read-only); `programControlAllowed()` (never for hobs)       |
 | `src/lib/oven.ts`              | Oven/steamer Zones: cooking chamber (temperatures, probe, door, light, stop), kitchen timer, warming drawer |
-| `src/lib/oven-texts.ts`        | Translated names of the oven, timer and warming drawer objects                                            |
-| `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
-| `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)        |
-| `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                     |
-| `src/lib/user-settings.ts`     | User settings tree `settings.<category>.<command>`: read, create/update/delete objects, send changes      |
-| `src/lib/confirmed-write.ts`   | Sends a change and acks the Appliance's real value; Standby / V-ZUG-Home mode warning on a refusal (404)  |
-| `src/lib/firmware.ts`          | `firmware.*`: versions, update status, check/install commands, firmware poll interval                     |
-| `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
-| `src/lib/discovery.ts`         | Network search: UDP broadcast to port 2047 in each local IPv4 network, collects the answering addresses   |
-| `src/lib/appliance-search.ts`  | Message `searchAppliances` of the settings page: search, read model/serial, merge into the table          |
-| `src/lib/diagnostics.ts`       | The `diagnostics` message: reads of `DIAGNOSTICS_STEPS`, anonymized answers named like fixture files      |
-| `src/lib/program-control.ts`   | Program folders, Program drafts, send/reset/stop and the JSON command (types in `PROGRAM_APPLIANCE_TYPES`)|
-| `src/lib/program-drafts.ts`    | Pure: draft parameters from `getProgram {"id":N}`, valid values, `setProgram` requests by hh API version  |
-| `src/lib/program-names.ts`     | Program ID → name (table, else reported name, else "Program <id>")                                        |
-| `src/lib/program-table.ts`     | Generated program table of hass-vzug (MIT notice inside), names in all 11 languages                       |
-| `src/lib/program-texts.ts`     | Translated names of the program objects and known draft parameters                                        |
+| `src/lib/oven-texts.ts`        | Translated names of the oven, timer and warming drawer objects                                              |
+| `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                        |
+| `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)          |
+| `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                       |
+| `src/lib/user-settings.ts`     | User settings tree `settings.<category>.<command>`: read, create/update/delete objects, send changes        |
+| `src/lib/confirmed-write.ts`   | Sends a change and acks the Appliance's real value; Standby / V-ZUG-Home mode warning on a refusal (404)    |
+| `src/lib/firmware.ts`          | `firmware.*`: versions, update status, check/install commands, firmware poll interval                       |
+| `src/lib/texts.ts`             | Translated names of the fixed objects                                                                       |
+| `src/lib/discovery.ts`         | Network search: UDP broadcast to port 2047 in each local IPv4 network, collects the answering addresses     |
+| `src/lib/appliance-search.ts`  | Message `searchAppliances` of the settings page: search, read model/serial, merge into the table            |
+| `src/lib/diagnostics.ts`       | The `diagnostics` message: reads of `DIAGNOSTICS_STEPS`, anonymized answers named like fixture files        |
+| `src/lib/program-control.ts`   | Program folders, Program drafts, send/reset/stop and the JSON command (types in `PROGRAM_APPLIANCE_TYPES`)  |
+| `src/lib/program-drafts.ts`    | Pure: draft parameters from `getProgram {"id":N}`, valid values, `setProgram` requests by hh API version    |
+| `src/lib/program-names.ts`     | Program ID → name (table, else reported name, else "Program <id>")                                          |
+| `src/lib/program-table.ts`     | Generated program table of hass-vzug (MIT notice inside), names in all 11 languages                         |
+| `src/lib/program-texts.ts`     | Translated names of the program objects and known draft parameters                                          |
 
 `main.ts` answers messages in `onMessage()`/`answerMessage()`: one `case` per command, every message with a callback gets an answer (also unknown commands).
 

@@ -3,6 +3,7 @@
  * draft values are kept valid, and what `setProgram` gets sent. Pure functions, used for every Appliance type
  * that accepts programs.
  */
+import { versionAtLeast } from "./api-version.ts";
 import { isRecord, type ProgramEntry } from "./appliance-client.ts";
 import { PARAMETER_TEXTS } from "./program-texts.ts";
 
@@ -154,30 +155,10 @@ export function setProgramRequests(
     command: Record<string, unknown>,
     hhApiVersion: string | undefined,
 ): Record<string, unknown>[] {
-    if (versionAtLeast(hhApiVersion, [1, 5, 0])) {
+    if (versionAtLeast(hhApiVersion, [1, 5, 0], "old")) {
         return [command];
     }
     return LEGACY_PROGRAM_KEYS.filter(key => Boolean(command[key])).map(key => ({ [key]: command[key] }));
-}
-
-/**
- * Whether a version like `1.8.0` is at least the given one; an unknown version counts as old.
- *
- * @param version - Version text
- * @param minimum - Minimum version as numbers
- */
-export function versionAtLeast(version: string | undefined, minimum: number[]): boolean {
-    if (!version) {
-        return false;
-    }
-    const parts = version.split(".").map(p => parseInt(p, 10) || 0);
-    for (let i = 0; i < minimum.length; i++) {
-        const part = parts[i] ?? 0;
-        if (part !== minimum[i]) {
-            return part > minimum[i];
-        }
-    }
-    return true;
 }
 
 function asNumber(value: unknown): number | undefined {

@@ -6,6 +6,7 @@
  * only an unreachable Appliance fails the poll.
  */
 import type { AdapterPort } from "./adapter-port.ts";
+import { versionAtLeast } from "./api-version.ts";
 import { ApplianceError, isRecord, type ApplianceClient, type ApplianceMeta } from "./appliance-client.ts";
 import { INFO_TEXTS, VZUG_HOME_MODES } from "./texts-info.ts";
 
@@ -123,27 +124,6 @@ export function parseDisplayedErrors(answer: unknown): string[] {
     return Array.isArray(errors) ? errors.map(e => (typeof e === "string" ? e : JSON.stringify(e))) : [];
 }
 
-/**
- * Checks whether an API version like `1.7.0` is at least `minimum`. An unknown version counts as new enough, so the
- * command is tried.
- *
- * @param version - Version reported by the Appliance
- * @param minimum - Minimum version, e.g. `[1, 5]`
- */
-export function versionAtLeast(version: string | undefined, minimum: number[]): boolean {
-    if (!version) {
-        return true;
-    }
-    const parts = version.split(".").map(p => parseInt(p, 10) || 0);
-    for (let i = 0; i < minimum.length; i++) {
-        const part = parts[i] ?? 0;
-        if (part !== minimum[i]) {
-            return part > minimum[i];
-        }
-    }
-    return true;
-}
-
 const ECO_NAMES: Record<string, ioBroker.StringOrTranslated> = INFO_TEXTS;
 
 function ecoCommon(value: EcoValue): StateCommon {
@@ -183,9 +163,9 @@ export class ApplianceInfo {
         this.client = client;
         this.deviceId = deviceId;
         this.supports = {
-            cloud: versionAtLeast(meta.aiApiVersion, [1, 6]),
-            vzugHomeMode: versionAtLeast(meta.hhApiVersion, [1, 2]),
-            errors: versionAtLeast(meta.hhApiVersion, [1, 5]),
+            cloud: versionAtLeast(meta.aiApiVersion, [1, 6], "new"),
+            vzugHomeMode: versionAtLeast(meta.hhApiVersion, [1, 2], "new"),
+            errors: versionAtLeast(meta.hhApiVersion, [1, 5], "new"),
         };
     }
 
