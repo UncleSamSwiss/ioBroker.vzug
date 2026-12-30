@@ -1,0 +1,1 @@
+{"type":"range","description":"Startaufschub [h]","command":"PIN_STARTTIME","value":"0","minMax":["0","24"],"refresh":["PIN_OPTISTART"],"alterable":true}

@@ -87,7 +87,7 @@ The `eco.*` states are created for the values the appliance reports (a dishwashe
 
 The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 
-Program control (dishwashers) is built only from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`) and has not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
+Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
 
 ## Changelog
 

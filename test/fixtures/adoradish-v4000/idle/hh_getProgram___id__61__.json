@@ -1,0 +1,1 @@
+[{"id":61,"name":"Vorspülen","status":"idle","starttime":{"min":0,"max":86400,"step":600},"optiStart":{"options":[true,false]},"partialload":{"options":[true,false]},"rinsePlus":{"options":[true,false]},"dryPlus":{"options":[true,false]},"stepIds":[82,72,70]}]

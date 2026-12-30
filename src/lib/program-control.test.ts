@@ -221,6 +221,70 @@ describe("Program control on an AdoraDish V6000", () => {
     }
 });
 
+describe("Program control on an AdoraDish V4000 (recorded)", () => {
+    const V4000_DEVICE = "00000_000000";
+    let fake: FakeAppliance;
+    let t: TestAdapter;
+    let manager: ApplianceManager;
+
+    beforeEach(async () => {
+        fake = new FakeAppliance(join(__dirname, "../../test/fixtures/adoradish-v4000"), "idle");
+        await fake.start();
+        t = createTestAdapter();
+        manager = new ApplianceManager(t.port, {
+            appliances: [{ host: fake.host }],
+            intervals: INTERVALS,
+            retryDelayMs: 0,
+        });
+        await manager.start();
+    });
+
+    afterEach(async () => {
+        manager.stop();
+        await fake.stop();
+    });
+
+    it("creates a folder for each of its 8 programs, named from the table", () => {
+        const program = `${V4000_DEVICE}.program`;
+        const folders = t.objectIds().filter(id => t.object(id)?.type === "folder" && id.startsWith(`${program}.`));
+        assert.deepEqual(folders.map(id => id.slice(program.length + 1)).sort(), [
+            "50",
+            "51",
+            "54",
+            "57",
+            "58",
+            "59",
+            "61",
+            "86",
+        ]);
+        const quick = t.object(`${program}.86`)?.common.name as Record<string, string>;
+        assert.equal(quick.en, "Quick");
+        assert.equal(quick.de, "Kurz");
+    });
+
+    it("offers the options without a default as switches that are off", () => {
+        const eco = `${V4000_DEVICE}.program.50`;
+        for (const key of ["energySaving", "optiStart", "partialload", "rinsePlus", "dryPlus"]) {
+            assert.equal(t.object(`${eco}.${key}`)?.common.type, "boolean", key);
+            assert.equal(t.state(`${eco}.${key}`)?.val, false, key);
+        }
+        assert.equal(t.object(`${V4000_DEVICE}.program.59.energySaving`), undefined);
+        assert.equal(t.object(`${eco}.starttime`)?.common.max, 86400);
+    });
+
+    it("sends a program with its draft values", async () => {
+        const change = await t.userWrites(`${V4000_DEVICE}.program.86.rinsePlus`, true);
+        await manager.handleStateChange(change.id, change.state);
+        fake.clearRequests();
+        const send = await t.userWrites(`${V4000_DEVICE}.program.86.send`, true);
+        await manager.handleStateChange(send.id, send.state);
+        assert.deepEqual(
+            fake.writes.map(w => JSON.parse(w.value ?? "")),
+            [{ id: 86, energySaving: false, optiStart: false, partialload: false, rinsePlus: true, dryPlus: false }],
+        );
+    });
+});
+
 describe("Program control on a washer", () => {
     it("doesn't exist", async () => {
         const fake = new FakeAppliance(join(__dirname, "../../test/fixtures/adorawash-v4000"), "idle");

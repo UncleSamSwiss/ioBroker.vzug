@@ -1,0 +1,1 @@
+{"type":"boolean","description":"EcoManagement","command":"ECO_MGMT_INFO","value":"true","refresh":["ECO_MGMT_RESET_AVG","ECO_MGMT_RESET_TOTAL"],"alterable":true}
