@@ -6,6 +6,7 @@ import type { AdapterPort, Timer } from "./adapter-port.ts";
 import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance-client.ts";
 import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
+import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 import { UserSettings } from "./user-settings.ts";
 
@@ -17,7 +18,18 @@ export interface PollIntervals {
     idleMs: number;
     /** The Appliance didn't answer. */
     unreachableMs: number;
+    /** Firmware (default 6 h); faster while an update runs. */
+    firmwareMs?: number;
 }
+
+/** What a poll reads. */
+interface PollParts {
+    status: boolean;
+    firmware: boolean;
+}
+
+const ALL_PARTS: PollParts = { status: true, firmware: true };
+const FIRMWARE_ONLY: PollParts = { status: false, firmware: true };
 
 export interface ApplianceSyncOptions {
     /** IP address or host name of the Appliance, optionally with `:port`. */
@@ -66,6 +78,12 @@ export class ApplianceSync {
     private timer: Timer | undefined;
     private polling: Promise<void> | undefined;
     private pollAgain = false;
+    private pendingParts: PollParts = { status: false, firmware: false };
+    private statusPolled = false;
+    private firmwarePolled = false;
+    private statusDueAt = 0;
+    private firmwareDueAt = 0;
+    private readonly firmware: FirmwareSync;
     private stopped = false;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
@@ -78,6 +96,7 @@ export class ApplianceSync {
             username: options.username,
             password: options.password,
         });
+        this.firmware = new FirmwareSync(port, this.client, options.intervals.firmwareMs ?? 6 * 3600_000);
     }
 
     /** Whether the Appliance rejected the login (or requires one) at the last poll. */
@@ -145,16 +164,34 @@ export class ApplianceSync {
             await this.refresh();
             return true;
         }
+        if (relative === `${deviceId}.firmware.check`) {
+            await this.port.setStateAsync(relative, { val: state.val, ack: true });
+            await this.firmware.check(deviceId);
+            await this.trigger(FIRMWARE_ONLY);
+            return true;
+        }
+        if (relative === `${deviceId}.firmware.install`) {
+            await this.port.setStateAsync(relative, { val: state.val, ack: true });
+            await this.trigger(FIRMWARE_ONLY);
+            if (await this.firmware.install(deviceId)) {
+                await this.trigger(FIRMWARE_ONLY);
+            }
+            return true;
+        }
         await this.settings?.handleCommand(relative.slice(deviceId.length + 1), state);
         return true;
     }
 
-    private trigger(): Promise<void> {
+    private trigger(parts: PollParts = ALL_PARTS): Promise<void> {
         if (this.stopped) {
             return Promise.resolve();
         }
         this.timer?.cancel();
         this.timer = undefined;
+        this.pendingParts = {
+            status: this.pendingParts.status || parts.status,
+            firmware: this.pendingParts.firmware || parts.firmware,
+        };
         if (this.polling) {
             this.pollAgain = true;
             return this.polling;
@@ -164,10 +201,14 @@ export class ApplianceSync {
     }
 
     private async runPolls(): Promise<void> {
+        this.statusPolled = false;
+        this.firmwarePolled = false;
         try {
             do {
                 this.pollAgain = false;
-                await this.pollOnce();
+                const parts = this.pendingParts;
+                this.pendingParts = { status: false, firmware: false };
+                await this.pollOnce(parts);
             } while (this.pollAgain && !this.stopped);
         } finally {
             this.polling = undefined;
@@ -175,24 +216,56 @@ export class ApplianceSync {
         }
     }
 
+    /**
+     * Schedules one timer for what is due first: the status (by program state and reachability) or the
+     * firmware (by its own interval, faster while an update runs).
+     */
     private scheduleNext(): void {
         if (this.stopped) {
             return;
         }
-        const { intervals } = this.options;
-        let ms = intervals.runningMs;
-        if (!this.reachable) {
-            ms = intervals.unreachableMs;
-        } else if (this.lastStatus?.state === "idle") {
-            ms = intervals.idleMs;
+        const now = Date.now();
+        let statusMs: number;
+        if (this.statusPolled || !this.reachable) {
+            const { intervals } = this.options;
+            statusMs = intervals.runningMs;
+            if (!this.reachable) {
+                statusMs = intervals.unreachableMs;
+            } else if (this.lastStatus?.state === "idle") {
+                statusMs = intervals.idleMs;
+            }
+            this.statusDueAt = now + statusMs;
+        } else {
+            statusMs = Math.max(0, this.statusDueAt - now);
+        }
+        let ms = statusMs;
+        let parts: PollParts = { status: true, firmware: false };
+        if (this.reachable && this.meta) {
+            let firmwareMs: number;
+            if (this.firmwarePolled) {
+                firmwareMs = this.firmware.nextDelayMs();
+                this.firmwareDueAt = now + firmwareMs;
+            } else {
+                firmwareMs = Math.max(0, this.firmwareDueAt - now);
+            }
+            if (firmwareMs < statusMs) {
+                ms = firmwareMs;
+                parts = FIRMWARE_ONLY;
+            } else {
+                parts = { status: true, firmware: firmwareMs <= statusMs };
+            }
         }
         this.timer = this.port.setTimer(() => {
             this.timer = undefined;
-            void this.trigger();
+            void this.trigger(parts);
         }, ms);
     }
 
-    private async pollOnce(): Promise<void> {
+    private async pollOnce(parts: PollParts): Promise<void> {
+        if (!parts.status && this.meta && this.reachable && this.deviceId) {
+            await this.pollFirmware(this.deviceId);
+            return;
+        }
         try {
             if (!this.meta) {
                 const meta = await this.client.readMeta();
@@ -212,8 +285,12 @@ export class ApplianceSync {
             await this.writeStatus(status, fetchedAt);
             await this.refreshSettingsIfDue(status, fetchedAt);
             this.lastStatus = status;
+            this.statusPolled = true;
             await this.info?.poll();
             this.loginRejectedValue = false;
+            if (parts.firmware && this.deviceId) {
+                await this.pollFirmware(this.deviceId);
+            }
             await this.setReachable(true);
         } catch (e) {
             if (this.stopped) {
@@ -233,6 +310,11 @@ export class ApplianceSync {
                 this.logOnce("error", `Updating the Appliance at ${this.host} failed: ${String(e)}`);
             }
         }
+    }
+
+    private async pollFirmware(deviceId: string): Promise<void> {
+        await this.firmware.poll(deviceId);
+        this.firmwarePolled = true;
     }
 
     /**
@@ -317,6 +399,7 @@ export class ApplianceSync {
         await this.createChannel(deviceId, STATUS_CHANNEL, id => !WASHER_ONLY.includes(id) || meta.type === "WA");
         this.info = new ApplianceInfo(this.port, this.client, deviceId, meta);
         await this.info.createObjects();
+        await this.createChannel(deviceId, FIRMWARE_CHANNEL);
         await this.port.subscribeStatesAsync(`${deviceId}.*`);
 
         const info = `${deviceId}.info`;

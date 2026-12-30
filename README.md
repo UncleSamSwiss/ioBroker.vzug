@@ -37,7 +37,7 @@ If the appliance requires a login, also enter its **username** and **password**;
 | Idle            | 60 seconds | 10 seconds | no program is running                     |
 | Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
 | User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
-| Firmware        | 6 hours    | 1 hour     | checking the firmware (coming soon)       |
+| Firmware        | 6 hours    | 1 hour     | checking the firmware and its updates     |
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
 
@@ -97,9 +97,29 @@ A change you make is sent to the appliance and then confirmed with the value the
 
 The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
 
-### Support status
+### Firmware
 
-The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
+| State                           | Type    | Description                                                                |
+| ------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `firmware.aiVersion`            | string  | Installed firmware of the network module (AI)                              |
+| `firmware.hhgVersion`           | string  | Installed firmware of the appliance itself (HHG)                           |
+| `firmware.updateAvailable`      | boolean | Whether a firmware update is available for any component                   |
+| `firmware.aiUpdateAvailable`    | boolean | Whether an update of the network module is available                       |
+| `firmware.hhgUpdateAvailable`   | boolean | Whether an update of the appliance is available                            |
+| `firmware.updatePossible`       | boolean | Whether the update can be installed now (only while the appliance is idle) |
+| `firmware.updateRunning`        | boolean | Whether an update is being downloaded or installed                         |
+| `firmware.updateStatus`         | string  | Update status as the appliance reports it, e.g. `idle`                     |
+| `firmware.downloadProgress`     | number  | Download progress of the update in %                                       |
+| `firmware.installationProgress` | number  | Installation progress of the update in %                                   |
+| `firmware.check`                | button  | Asks the appliance to check for updates now                                |
+| `firmware.install`              | button  | Installs the available updates                                             |
+
+`firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again.
+
+## Support status
+
+- The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
+- Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
 
 ## Changelog
 
@@ -116,6 +136,7 @@ The display errors (`info.errors`, `info.problem`) and the last month / last yea
 - (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
+- (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
 
 ## License
 

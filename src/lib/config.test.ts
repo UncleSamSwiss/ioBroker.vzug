@@ -13,7 +13,12 @@ const DEFAULTS: ioBroker.AdapterConfig = {
 describe("adapter config", () => {
     it("converts the polling intervals to milliseconds", () => {
         const options = managerOptionsFromConfig(DEFAULTS);
-        assert.deepEqual(options.intervals, { runningMs: 30_000, idleMs: 60_000, unreachableMs: 300_000 });
+        assert.deepEqual(options.intervals, {
+            runningMs: 30_000,
+            idleMs: 60_000,
+            unreachableMs: 300_000,
+            firmwareMs: 21_600_000,
+        });
         assert.deepEqual(settingsIntervalsFromConfig(DEFAULTS), { settingsMs: 3_600_000, firmwareMs: 21_600_000 });
     });
 
@@ -29,7 +34,12 @@ describe("adapter config", () => {
             intervalIdle: 0,
             intervalUnreachable: 0,
         });
-        assert.deepEqual(options.intervals, { runningMs: 10_000, idleMs: 10_000, unreachableMs: 60_000 });
+        assert.deepEqual(options.intervals, {
+            runningMs: 10_000,
+            idleMs: 10_000,
+            unreachableMs: 60_000,
+            firmwareMs: 21_600_000,
+        });
         assert.deepEqual(settingsIntervalsFromConfig({ ...DEFAULTS, intervalSettings: 1, intervalFirmware: 0 }), {
             settingsMs: 300_000,
             firmwareMs: 3_600_000,
@@ -38,7 +48,12 @@ describe("adapter config", () => {
 
     it("uses the defaults for missing or invalid intervals", () => {
         const options = managerOptionsFromConfig({ appliances: [] } as unknown as ioBroker.AdapterConfig);
-        assert.deepEqual(options.intervals, { runningMs: 30_000, idleMs: 60_000, unreachableMs: 300_000 });
+        assert.deepEqual(options.intervals, {
+            runningMs: 30_000,
+            idleMs: 60_000,
+            unreachableMs: 300_000,
+            firmwareMs: 21_600_000,
+        });
     });
 
     it("passes the Appliance hosts and skips empty rows", () => {
