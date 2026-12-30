@@ -7,6 +7,7 @@ import { ApplianceClient, ApplianceError, type ApplianceMeta } from "./appliance
 import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
+import { UserSettings } from "./user-settings.ts";
 
 /** Time between two polls, in milliseconds, depending on what the Appliance does. */
 export interface PollIntervals {
@@ -30,6 +31,8 @@ export interface ApplianceSyncOptions {
     retryDelayMs?: number;
     /** Timeout of one request (default 10 s). */
     timeoutMs?: number;
+    /** Time between two reads of the User settings (default 1 h); they are also read when a program starts or ends. */
+    settingsMs?: number;
     /**
      * Device ID of an existing device that belongs to this host, from an earlier run. Until the Appliance
      * answers, its `info.reachable` and refresh button are handled through this device.
@@ -57,6 +60,9 @@ export class ApplianceSync {
     private lastStatus: ProgramStatus | undefined;
     private endTime: number | null = null;
     private lastError = "";
+    private settings: UserSettings | undefined;
+    private settingsReadAt: number | undefined;
+    private settingsRequested = false;
     private timer: Timer | undefined;
     private polling: Promise<void> | undefined;
     private pollAgain = false;
@@ -135,8 +141,11 @@ export class ApplianceSync {
         const relative = id.slice(this.port.namespace.length + 1);
         if (relative === `${deviceId}.info.refresh`) {
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
+            this.settingsRequested = true;
             await this.refresh();
+            return true;
         }
+        await this.settings?.handleCommand(relative.slice(deviceId.length + 1), state);
         return true;
     }
 
@@ -189,6 +198,7 @@ export class ApplianceSync {
                 const meta = await this.client.readMeta();
                 await this.createObjects(meta);
                 this.meta = meta;
+                this.settings = new UserSettings(this.port, this.client, deviceIdOf(meta.serial));
             }
             const device = await this.client.getAiDeviceStatus();
             const programs = await this.client.getProgram().catch((e: unknown) => {
@@ -200,6 +210,7 @@ export class ApplianceSync {
             const fetchedAt = Date.now();
             const status = deriveProgramStatus(device, programs);
             await this.writeStatus(status, fetchedAt);
+            await this.refreshSettingsIfDue(status, fetchedAt);
             this.lastStatus = status;
             await this.info?.poll();
             this.loginRejectedValue = false;
@@ -222,6 +233,27 @@ export class ApplianceSync {
                 this.logOnce("error", `Updating the Appliance at ${this.host} failed: ${String(e)}`);
             }
         }
+    }
+
+    /**
+     * Reads the User settings on their interval, when a program starts or ends, and after the refresh button.
+     *
+     * @param status - The program status of this poll
+     * @param now - Time of this poll
+     */
+    private async refreshSettingsIfDue(status: ProgramStatus, now: number): Promise<void> {
+        const intervalMs = this.options.settingsMs ?? 3_600_000;
+        const due =
+            this.settingsRequested ||
+            this.settingsReadAt === undefined ||
+            now - this.settingsReadAt >= intervalMs ||
+            (this.lastStatus !== undefined && this.lastStatus.state !== status.state);
+        if (!due || !this.settings) {
+            return;
+        }
+        this.settingsRequested = false;
+        await this.settings.refresh();
+        this.settingsReadAt = now;
     }
 
     /**

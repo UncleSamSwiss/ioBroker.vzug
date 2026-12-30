@@ -50,6 +50,17 @@ tests.integration(path.join(__dirname, ".."), {
                 const waterTotalObject = await harness.objects.getObjectAsync("vzug.0.12345_678901.eco.waterTotal");
                 assert.equal(waterTotalObject?.common.unit, "l");
             });
+
+            it("shows the User settings", async () => {
+                const setting = await harness.objects.getObjectAsync(
+                    "vzug.0.12345_678901.settings.settings.spinningXat",
+                );
+                assert.equal(setting?.common.name, "Schleudern");
+                assert.equal(setting?.common.write, true);
+                const state = await harness.states.getStateAsync("vzug.0.12345_678901.settings.settings.spinningXat");
+                assert.equal(state?.val, "1600");
+                assert.equal(state?.ack, true);
+            });
         });
 
         suite("With two fake AdoraWash V4000 and a removed Appliance", getHarness => {

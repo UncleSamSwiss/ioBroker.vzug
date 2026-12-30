@@ -17,6 +17,11 @@ describe("adapter config", () => {
         assert.deepEqual(settingsIntervalsFromConfig(DEFAULTS), { settingsMs: 3_600_000, firmwareMs: 21_600_000 });
     });
 
+    it("passes the User settings interval to the manager", () => {
+        assert.equal(managerOptionsFromConfig(DEFAULTS).settingsMs, 3_600_000);
+        assert.equal(managerOptionsFromConfig({ ...DEFAULTS, intervalSettings: 1 }).settingsMs, 300_000);
+    });
+
     it("raises intervals below their minimum", () => {
         const options = managerOptionsFromConfig({
             ...DEFAULTS,

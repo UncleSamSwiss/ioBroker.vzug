@@ -36,7 +36,7 @@ If the appliance requires a login, also enter its **username** and **password**;
 | Program running | 30 seconds | 10 seconds | a program is running or finished          |
 | Idle            | 60 seconds | 10 seconds | no program is running                     |
 | Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
-| User settings   | 60 minutes | 5 minutes  | reading the user settings (coming soon)   |
+| User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
 | Firmware        | 6 hours    | 1 hour     | checking the firmware (coming soon)       |
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
@@ -81,6 +81,22 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 The `eco.*` states are created for the values the appliance reports (a dishwasher or oven may report only energy). The appliance updates its totals when a program ends; the adapter writes them whenever they change, so you can chart them with a history adapter. An answer with only zeros, which some appliances send now and then, is ignored.
 
+### User settings
+
+Every setting of the appliance's own settings menu is a state below `settings.<category>.<command>`, for example `settings.settings.spinningXat`. The IDs are the appliance's raw keys, so they never change; the names and options are in the appliance's display language.
+
+| Setting type on the appliance | State                                          |
+| ----------------------------- | ---------------------------------------------- |
+| On/off                        | `boolean` switch                               |
+| Choice                        | `string` dropdown with the appliance's options |
+| Range                         | `number` with the appliance's min and max      |
+| Status text                   | read-only `string`                             |
+| Action (e.g. "clear")         | button that sends the action to the appliance  |
+
+A change you make is sent to the appliance and then confirmed with the value the appliance really has. If the appliance refuses the change, because it is in standby (display off) or its V-ZUG-Home mode doesn't allow control, the adapter logs a warning ("switch the appliance on and try again") and sets the state back to the appliance's value. The change is not queued: make it again once the appliance is on.
+
+The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
+
 ### Support status
 
 The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
@@ -99,6 +115,7 @@ The display errors (`info.errors`, `info.problem`) and the last month / last yea
 - (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
 - (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
+- (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 
 ## License
 
