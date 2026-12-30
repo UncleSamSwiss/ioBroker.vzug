@@ -203,7 +203,7 @@ function detergentCommon(tray: Tray, settings: TraySettings): ioBroker.StateComm
     return {
         name: NAMES.detergent(tray),
         type: "string",
-        role: "text",
+        role: "level.setting",
         read: true,
         write: true,
         states: Object.fromEntries(settings.detergentOptions.map(o => [o, o])),

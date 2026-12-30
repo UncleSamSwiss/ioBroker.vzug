@@ -126,7 +126,7 @@ describe("User settings of an AdoraWash V4000", () => {
             assert.deepEqual(common(`${SETTINGS}.settings.spinningXat`), {
                 name: "Schleudern",
                 type: "string",
-                role: "text",
+                role: "level.setting",
                 read: true,
                 write: true,
                 states: {
