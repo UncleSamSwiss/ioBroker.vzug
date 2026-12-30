@@ -33,7 +33,7 @@ Add one row per appliance with its **IP address or host name**, for example `192
 | Idle            | 60 seconds | 10 seconds | no program is running                     |
 | Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
 | User settings   | 60 minutes | 5 minutes  | reading the user settings (coming soon)   |
-| Firmware        | 6 hours    | 1 hour     | checking the firmware (coming soon)       |
+| Firmware        | 6 hours    | 1 hour     | checking the firmware and its updates     |
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
 
@@ -61,6 +61,29 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 `info.connection` of the instance is `true` only while every configured appliance is reachable.
 
+### Firmware
+
+| State                           | Type    | Description                                                                |
+| ------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `firmware.aiVersion`            | string  | Installed firmware of the network module (AI)                              |
+| `firmware.hhgVersion`           | string  | Installed firmware of the appliance itself (HHG)                           |
+| `firmware.updateAvailable`      | boolean | Whether a firmware update is available for any component                   |
+| `firmware.aiUpdateAvailable`    | boolean | Whether an update of the network module is available                       |
+| `firmware.hhgUpdateAvailable`   | boolean | Whether an update of the appliance is available                            |
+| `firmware.updatePossible`       | boolean | Whether the update can be installed now (only while the appliance is idle) |
+| `firmware.updateRunning`        | boolean | Whether an update is being downloaded or installed                         |
+| `firmware.updateStatus`         | string  | Update status as the appliance reports it, e.g. `idle`                     |
+| `firmware.downloadProgress`     | number  | Download progress of the update in %                                       |
+| `firmware.installationProgress` | number  | Installation progress of the update in %                                   |
+| `firmware.check`                | button  | Asks the appliance to check for updates now                                |
+| `firmware.install`              | button  | Installs the available updates                                             |
+
+`firmware.install` does nothing while `firmware.updatePossible` is `false` (for example while a program runs) and logs a warning instead. While an update runs, its progress is read every 5 seconds, and every minute for up to 30 minutes after an update while it is still pending (the appliance restarts); then the firmware interval applies again.
+
+## Support status
+
+- Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
+
 ## Changelog
 
 <!--
@@ -72,6 +95,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 
 - (UncleSamSwiss) initial release
 - (UncleSamSwiss) Appliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals
+- (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
 
 ## License
 

@@ -25,6 +25,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
+| `src/lib/firmware.ts`          | `firmware.*`: versions, update status, check/install commands, firmware poll interval                     |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
 
 ## Tests
@@ -52,4 +53,4 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
-`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. Made up (see `note` in their `scenario.json`): `update-available` (idle, HHG update offered), `update-blocked` (running, update offered but not possible) and `updating` (HHG update downloading).

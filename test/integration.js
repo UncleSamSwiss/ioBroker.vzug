@@ -44,6 +44,9 @@ tests.integration(path.join(__dirname, ".."), {
                 const state = await harness.states.getStateAsync("vzug.0.12345_678901.status.state");
                 assert.equal(state?.val, "running");
                 assert.equal(state?.ack, true);
+
+                const firmware = await harness.states.getStateAsync("vzug.0.12345_678901.firmware.aiVersion");
+                assert.equal(firmware?.val, "1052633-R20");
             });
         });
     },
