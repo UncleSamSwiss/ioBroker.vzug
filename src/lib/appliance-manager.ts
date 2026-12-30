@@ -17,6 +17,8 @@ export interface ApplianceOptions {
     username?: string;
     /** Password for the login (already decrypted). */
     password?: string;
+    /** Whether Programs may be started from ioBroker (Remote start); default not. */
+    remoteStart?: boolean;
 }
 
 export interface ManagerOptions {
@@ -62,12 +64,13 @@ export class ApplianceManager {
             this.port.log.warn("No Appliance is configured: add one in the adapter settings");
         }
         const known = await knownDeviceIds(this.port, hosts);
-        for (const { host, username, password } of appliances.values()) {
+        for (const { host, username, password, remoteStart } of appliances.values()) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
                     host,
                     username,
                     password,
+                    remoteStart,
                     intervals: this.options.intervals,
                     settingsMs: this.options.settingsMs,
                     retryDelayMs: this.options.retryDelayMs,

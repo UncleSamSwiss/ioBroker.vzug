@@ -70,4 +70,9 @@ describe("help", () => {
             assert.ok(HELP.includes(id), id);
         }
     });
+
+    it("tells agents to start an appliance remotely only on the user's explicit request", () => {
+        const howTo = HELP.slice(HELP.indexOf("How to talk to the user:"));
+        assert.match(howTo, /Never start an appliance remotely \(program\.<id>\.start\) without the user's explicit/);
+    });
 });

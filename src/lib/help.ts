@@ -59,9 +59,19 @@ export const STATE_LINES: string[] = [
     "- fridges and wine coolers: zones.<zone>.temperature, zones.<zone>.targetTemperature (writable),",
     "    superCool/superFreeze (writable), functions.* (e.g. partyCooling, holidayMode), doors.<door>.*",
     "- hobs: zones.<zone>.level (power level, 0 = off), zones.<zone>.panDetected; read-only",
+    "- ovens and steamers, cooking chamber zones.<chamber> (e.g. cookingChamber1): temperature, targetTemperature,",
+    "    probeTemperature, probeTargetTemperature (°C), probeInserted, doorOpen, doorStatus, preheatStatus",
+    "    (read-only), light (writable); status (idle, selected, active, …), remaining (minutes), stop (button,",
+    "    this zone only)",
+    "- kitchen timer zones.<timer> (e.g. countdown1): duration = minutes left, write minutes to start, 0 to stop;",
+    "    ringing (boolean)",
+    "- warming drawer zones.<drawer> (e.g. warmingDrawer1): duration (minutes for the next start, writable),",
+    "    start and stop (buttons), status, remaining",
     "- programs (dishwashers, ovens, steamers): program.<id> (folder named by the program) holds the draft",
     "    parameters (writable) and the buttons send and reset; program.stop (button) ends the running program;",
     "    status.selectedProgram: ID of the program sent and waiting to be started at the appliance",
+    "- program.<id>.start (button, only if the user allowed Remote start in the settings): sends the draft and",
+    "    starts the program at once, with nobody at the appliance; the appliance may refuse it",
     "Write commands with ack false. The adapter sends them and then writes the value the appliance really has with",
     "ack true: if the value went back, the appliance refused it (standby or V-ZUG-Home mode not 2).",
 ];
@@ -70,6 +80,7 @@ const HOW_TO = `How to talk to the user:
 - Name appliances by their model (device name), not by the serial number or the device ID.
 - Change settings, temperatures or functions only when the user asks for it; say when the appliance refused it.
 - Send or stop a program only on the user's explicit request; ask which program and options first.
+- Never start an appliance remotely (program.<id>.start) without the user's explicit request for that start.
 - Install a firmware update only on the user's explicit request, never while a program runs.
 - Show times (status.endTime) as local time of the user.`;
 

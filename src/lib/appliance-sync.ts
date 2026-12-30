@@ -44,6 +44,8 @@ export interface ApplianceSyncOptions {
     username?: string;
     /** Password for the login. */
     password?: string;
+    /** Whether Programs may be started from ioBroker (Remote start); default not. */
+    remoteStart?: boolean;
     intervals: PollIntervals;
     /** Wait before the retry of a failed request (default 1 s). */
     retryDelayMs?: number;
@@ -307,6 +309,7 @@ export class ApplianceSync {
                         deviceId: deviceIdOf(meta.serial),
                         hhApiVersion: meta.hhApiVersion,
                         isRunning: () => this.lastStatus?.state === "running" || this.programZone?.running === true,
+                        remoteStart: this.options.remoteStart === true,
                         refresh: () => this.refresh(),
                         programZone: () => this.programZone?.name,
                     });

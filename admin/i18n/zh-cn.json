@@ -21,5 +21,8 @@
     "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "收集设备的原始答案（没有序列号、MAC 地址和凭据）以报告问题。先保存设置。",
     "Enter the IP address or host name of the appliance first": "首先输入设备的 IP 地址或主机名",
     "The appliance did not answer: check the IP address and save the settings": "设备没有应答：检查 IP 地址并保存设置",
-    "The appliance rejected the login: check username and password and save the settings": "设备拒绝登录：检查用户名和密码并保存设置"
+    "The appliance rejected the login: check username and password and save the settings": "设备拒绝登录：检查用户名和密码并保存设置",
+    "Remote start allowed": "允许远程启动",
+    "Adds a start button to every program. Read the warning below the table first.": "为每个程序添加一个启动按钮。请先阅读表格下方的警告。",
+    "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.": "远程启动：如果允许某台设备远程启动，ioBroker、任何脚本以及任何能访问 ioBroker 的人都可以在设备旁无人时启动其程序。只有当设备在无人看管时始终可以安全启动（例如烤箱内外没有遗留物品）时才允许。设备可能会拒绝启动。灶具永远无法远程启动。"
 }

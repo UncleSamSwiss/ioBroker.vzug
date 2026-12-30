@@ -222,6 +222,135 @@ describe("Program control on an AdoraDish V6000", () => {
     }
 });
 
+describe("Remote start on an AdoraDish V6000", () => {
+    let fake: FakeAppliance;
+    let t: TestAdapter;
+    let manager: ApplianceManager | undefined;
+
+    async function startManager(remoteStart?: boolean): Promise<ApplianceManager> {
+        manager?.stop();
+        manager = new ApplianceManager(t.port, {
+            appliances: [{ host: fake.host, remoteStart }],
+            intervals: INTERVALS,
+            retryDelayMs: 0,
+        });
+        await manager.start();
+        return manager;
+    }
+
+    function startButtons(): string[] {
+        return t.objectIds().filter(id => id.startsWith(`${PROGRAM}.`) && id.endsWith(".start"));
+    }
+
+    beforeEach(async () => {
+        fake = new FakeAppliance(DISH, "idle");
+        await fake.start();
+        t = createTestAdapter();
+    });
+
+    afterEach(async () => {
+        manager?.stop();
+        manager = undefined;
+        await fake.stop();
+    });
+
+    it("has no start buttons by default", async () => {
+        await startManager();
+        assert.ok(t.object(`${PROGRAM}.50.send`), "the program folders exist");
+        assert.deepEqual(startButtons(), []);
+    });
+
+    it("sends the draft and starts it when Remote start is allowed", async () => {
+        const m = await startManager(true);
+        assert.equal(startButtons().length, 21);
+        const start = t.object(`${PROGRAM}.50.start`)?.common as ioBroker.StateCommon;
+        assert.deepEqual(
+            { type: start.type, role: start.role, read: start.read, write: start.write },
+            { type: "boolean", role: "button.start", read: false, write: true },
+        );
+        assert.equal((start.name as Record<string, string>).de, "Programm starten");
+        let change = await t.userWrites(`${PROGRAM}.50.rinsePlus`, true);
+        await m.handleStateChange(change.id, change.state);
+        fake.clearRequests();
+        change = await t.userWrites(`${PROGRAM}.50.start`, true);
+        await m.handleStateChange(change.id, change.state);
+        assert.deepEqual(
+            fake.writes.map(w => [w.command, JSON.parse(w.value ?? "")]),
+            [
+                [
+                    "setProgram",
+                    {
+                        id: 50,
+                        energySaving: false,
+                        steamfinish: true,
+                        partialload: false,
+                        rinsePlus: true,
+                        dryPlus: false,
+                    },
+                ],
+                ["setProgram", { status: "active" }],
+            ],
+        );
+        assert.equal(t.state(`${PROGRAM}.50.start`)?.ack, true);
+        assert.ok(
+            fake.requests.some(r => r.command === "getProgram" && r.value === undefined),
+            "status is read again",
+        );
+    });
+
+    it("logs and acks a start the Appliance refuses", async () => {
+        const m = await startManager(true);
+        fake.clearRequests();
+        fake.setScenario("refuses-writes");
+        const change = await t.userWrites(`${PROGRAM}.50.start`, true);
+        await m.handleStateChange(change.id, change.state);
+        assert.deepEqual(
+            fake.writes.map(w => w.command),
+            ["setProgram"],
+            "nothing is started when the Appliance refuses the program",
+        );
+        assert.ok(t.logs.some(l => l.level === "warn" && l.message.includes("refused")));
+        assert.equal(t.state(`${PROGRAM}.50.start`)?.ack, true);
+    });
+
+    it("logs and acks when the Appliance takes the program but refuses to start it", async () => {
+        const m = await startManager(true);
+        fake.clearRequests();
+        fake.setScenario("refuses-start");
+        const change = await t.userWrites(`${PROGRAM}.50.start`, true);
+        await m.handleStateChange(change.id, change.state);
+        assert.deepEqual(
+            // a refused request is tried a second time
+            [...new Set(fake.writes.map(w => w.value))],
+            [
+                '{"id":50,"energySaving":false,"steamfinish":true,"partialload":false,"rinsePlus":false,"dryPlus":false}',
+                '{"status":"active"}',
+            ],
+        );
+        assert.ok(t.logs.some(l => l.level === "warn" && l.message.includes("Starting program 50")));
+        assert.equal(t.state(`${PROGRAM}.50.start`)?.ack, true);
+    });
+
+    it("refuses to start while a program runs", async () => {
+        fake.setScenario("running");
+        const m = await startManager(true);
+        fake.clearRequests();
+        const change = await t.userWrites(`${PROGRAM}.52.start`, true);
+        await m.handleStateChange(change.id, change.state);
+        assert.deepEqual(fake.writes, []);
+        assert.ok(t.logs.some(l => l.level === "warn" && l.message.includes("running")));
+        assert.equal(t.state(`${PROGRAM}.52.start`)?.ack, true);
+    });
+
+    it("removes the start buttons when Remote start is turned off", async () => {
+        await startManager(true);
+        assert.equal(startButtons().length, 21);
+        await startManager(false);
+        assert.deepEqual(startButtons(), []);
+        assert.ok(t.object(`${PROGRAM}.50.send`), "the rest of the folder stays");
+    });
+});
+
 describe("Program control on an AdoraDish V4000 (recorded)", () => {
     const V4000_DEVICE = "00000_000000";
     let fake: FakeAppliance;

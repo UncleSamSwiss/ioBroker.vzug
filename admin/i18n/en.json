@@ -21,5 +21,8 @@
     "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.",
     "Enter the IP address or host name of the appliance first": "Enter the IP address or host name of the appliance first",
     "The appliance did not answer: check the IP address and save the settings": "The appliance did not answer: check the IP address and save the settings",
-    "The appliance rejected the login: check username and password and save the settings": "The appliance rejected the login: check username and password and save the settings"
+    "The appliance rejected the login: check username and password and save the settings": "The appliance rejected the login: check username and password and save the settings",
+    "Remote start allowed": "Remote start allowed",
+    "Adds a start button to every program. Read the warning below the table first.": "Adds a start button to every program. Read the warning below the table first.",
+    "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.": "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started."
 }

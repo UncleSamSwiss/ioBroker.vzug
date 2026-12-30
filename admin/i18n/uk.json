@@ -21,5 +21,8 @@
     "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Збирає вихідні відповіді пристрою (без серійного номера, MAC-адреси та облікових даних), щоб повідомити про проблему. Спочатку збережіть налаштування.",
     "Enter the IP address or host name of the appliance first": "Спочатку введіть IP-адресу або ім’я хоста пристрою",
     "The appliance did not answer: check the IP address and save the settings": "Прилад не відповідає: перевірте IP-адресу та збережіть налаштування",
-    "The appliance rejected the login: check username and password and save the settings": "Пристрій відхилив вхід: перевірте ім’я користувача та пароль і збережіть налаштування"
+    "The appliance rejected the login: check username and password and save the settings": "Пристрій відхилив вхід: перевірте ім’я користувача та пароль і збережіть налаштування",
+    "Remote start allowed": "Віддалений запуск дозволено",
+    "Adds a start button to every program. Read the warning below the table first.": "Додає кнопку запуску до кожної програми. Спершу прочитайте попередження під таблицею.",
+    "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.": "Віддалений запуск: якщо його дозволено для приладу, ioBroker, будь-який скрипт і будь-хто з доступом до ioBroker можуть запускати його програми, коли біля приладу нікого немає. Дозволяйте його, лише якщо прилад завжди безпечно запускати без нагляду (наприклад, у духовці й на ній нічого не залишено). Прилад може відмовитися від запуску. Варильні поверхні запустити неможливо ніколи."
 }

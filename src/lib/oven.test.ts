@@ -335,6 +335,23 @@ describe("ApplianceManager with a CombairSteamer V6000 (oven and steamer)", () =
             assert.equal(t.state(`${DEVICE}.program.4.send`)?.ack, true);
         });
 
+        it("starts a Program remotely in the cooking chamber when Remote start is allowed", async () => {
+            fake = new FakeAppliance(STEAMER, "idle");
+            await fake.start();
+            const m = new ApplianceManager(t.port, {
+                appliances: [{ host: fake.host, remoteStart: true }],
+                intervals: INTERVALS,
+                retryDelayMs: 0,
+            });
+            manager = m;
+            await m.start();
+            await userSets(m, "program.4.start", true);
+            assert.deepEqual(writes(), [
+                ["setProgram", '{"id":4,"temp":180,"duration":3600,"preheat":false,"zone":"cookingChamber1"}'],
+                ["setProgram", '{"status":"active","zone":"cookingChamber1"}'],
+            ]);
+        });
+
         it("refuses to send a Program while the cooking chamber runs one", async () => {
             const m = await start("running");
             await userSets(m, "program.4.send", true);

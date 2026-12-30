@@ -13,6 +13,8 @@ declare global {
             password?: string;
             /** Model and serial number, filled in by the network search (read-only column, not used otherwise) */
             name?: string;
+            /** Whether Programs may be started from ioBroker (Remote start); missing means not allowed */
+            remoteStart?: boolean;
         }
 
         interface AdapterConfig {
