@@ -60,7 +60,7 @@ export function fixtureFileName(component: string, command: string, value?: stri
 }
 
 function isWriteCommand(command: string): boolean {
-    return /^(set|do)[A-Z]/.test(command) || command === "checkUpdate";
+    return /^(set|do)[A-Z]/.test(command) || command.startsWith("setcmd") || command === "checkUpdate";
 }
 
 /** Fake V-ZUG Appliance. */
@@ -81,6 +81,8 @@ export class FakeAppliance {
     private concurrent = 0;
     private failures: Failure[] = [];
     private readonly flakyFailed = new Set<string>();
+    /** Answers changed by accepted writes, by fixture file name; cleared when the scenario changes. */
+    private readonly remembered = new Map<string, string>();
 
     /**
      * @param fixtureDir - Absolute path of the Appliance's fixture folder (holds one folder per scenario)
@@ -129,6 +131,7 @@ export class FakeAppliance {
     public setScenario(scenario: string): void {
         this.scenario = scenario;
         this.flakyFailed.clear();
+        this.remembered.clear();
     }
 
     /**
@@ -212,14 +215,68 @@ export class FakeAppliance {
             }
         }
 
-        const body = await this.readFixture(scenario.folders, fileName);
+        const body = this.remembered.get(fileName) ?? (await this.readFixture(scenario.folders, fileName));
         if (body !== undefined) {
             return { status: statusOf(body), body };
         }
         if (write) {
-            return scenario.writes === "refuse" ? { status: 404, body: ERROR_404 } : { status: 200, body: "" };
+            if (scenario.writes === "refuse") {
+                return { status: 404, body: ERROR_404 };
+            }
+            await this.remember(scenario.folders, component, command, value);
+            return { status: 200, body: "" };
         }
         return { status: 404, body: ERROR_404 };
+    }
+
+    /**
+     * Changes the answers of later reads like the Appliance does after an accepted write:
+     * - `setcmd<Name>` with a value: `getcmd<Name>` answers that value.
+     * - `setProgram` with `{"zone":…, <key>: "<number>"}`: `set` of that key of the Zone in `getProgram` becomes
+     *   the number; for timed functions (every key except `temp`, whose `act` is measured) `act` too.
+     *
+     * @param folders - Scenario folders
+     * @param component - `ai` or `hh`
+     * @param command - The write command
+     * @param value - Its value
+     */
+    private async remember(folders: string[], component: string, command: string, value?: string): Promise<void> {
+        if (value === undefined) {
+            return;
+        }
+        if (command.startsWith("setcmd")) {
+            this.remembered.set(fixtureFileName(component, `getcmd${command.slice(6)}`), value);
+            return;
+        }
+        if (command !== "setProgram") {
+            return;
+        }
+        const change = JSON.parse(value) as Record<string, unknown>;
+        if (typeof change.zone !== "string") {
+            return;
+        }
+        const fileName = fixtureFileName(component, "getProgram");
+        const body = this.remembered.get(fileName) ?? (await this.readFixture(folders, fileName));
+        if (body === undefined) {
+            return;
+        }
+        const entries = JSON.parse(body) as Record<string, unknown>[];
+        const entry = entries.find(e => e.zone === change.zone);
+        if (!entry) {
+            return;
+        }
+        for (const [key, raw] of Object.entries(change)) {
+            const current = entry[key];
+            if (key === "zone" || typeof current !== "object" || current === null) {
+                continue;
+            }
+            const parameter = current as Record<string, unknown>;
+            parameter.set = Number(raw);
+            if (key !== "temp") {
+                parameter.act = Number(raw);
+            }
+        }
+        this.remembered.set(fileName, JSON.stringify(entries));
     }
 
     private async resolveScenario(name: string): Promise<ResolvedScenario> {
