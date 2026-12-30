@@ -17,6 +17,8 @@ export interface AdapterPort {
     setObjectNotExistsAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
     extendObjectAsync(id: string, obj: ioBroker.PartialObject): Promise<unknown>;
     getObjectAsync(id: string): Promise<ioBroker.Object | null | undefined>;
+    /** Returns all device objects of the adapter instance. */
+    getDeviceObjectsAsync(): Promise<ioBroker.Object[]>;
     delObjectAsync(id: string, options: { recursive: boolean }): Promise<void>;
     getStateAsync(id: string): Promise<ioBroker.State | null | undefined>;
     /** Writes the state, also when the value didn't change (use it to confirm commands). */
@@ -45,6 +47,8 @@ export function createAdapterPort(adapter: ioBroker.Adapter): AdapterPort {
         setObjectNotExistsAsync: (id, obj) => adapter.setObjectNotExistsAsync(id, obj),
         extendObjectAsync: (id, obj) => adapter.extendObjectAsync(id, obj),
         getObjectAsync: id => adapter.getObjectAsync(id),
+        getDeviceObjectsAsync: async () =>
+            Object.values(await adapter.getForeignObjectsAsync(`${adapter.namespace}.*`, "device")),
         delObjectAsync: (id, options) => adapter.delObjectAsync(id, options),
         getStateAsync: id => adapter.getStateAsync(id),
         setStateAsync: (id, state) => adapter.setStateAsync(id, state),

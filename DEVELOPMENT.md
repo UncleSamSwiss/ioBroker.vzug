@@ -21,14 +21,18 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                              |
 | `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`  |
 | `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                  |
+| `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones        |
 | `src/lib/appliance-sync.ts`    | One Appliance: polling schedule, object tree, state values, commands                                      |
 | `src/lib/appliance-client.ts`  | HTTP client for one Appliance (`ai`/`hh` commands, retry once, typed `ApplianceError`)                    |
+| `src/lib/digest-auth.ts`       | HTTP digest authentication (MD5, `qop=auth`) for Appliances that require a login                          |
 | `src/lib/appliance-objects.ts` | Object definitions per channel (`info`, `status`, …) and the device ID rule                               |
 | `src/lib/program-status.ts`    | Pure derivation of `idle` / `running` / `finished`                                                        |
 | `src/lib/dynamic-objects.ts`   | Objects that follow what the Appliance reports: create, update ranges, delete, write and confirm          |
 | `src/lib/zones.ts`             | Zones (`zones.<zone>`): one `ZoneHandler` per Zone kind, `ZoneExtension`s for appliance-wide parts        |
 | `src/lib/cooling.ts`           | Fridge and freezer Zones, `functions.*` (PartyCooling, `getcmd` modes) and `doors.*`                      |
 | `src/lib/zone-texts.ts`        | Translated names of the Zone objects                                                                      |
+| `src/lib/appliance-info.ts`    | Eco info (`eco.*`), last notification, cloud status, V-ZUG-Home mode and display errors (`info.*`)        |
+| `src/lib/texts-info.ts`        | Translated names of the states of `appliance-info.ts`                                                     |
 | `src/lib/texts.ts`             | Translated names of the fixed objects                                                                     |
 
 ## Tests
@@ -53,10 +57,12 @@ test/fixtures/<appliance>/          one folder per Appliance, e.g. adorawash-v40
     - `"writes": "accept" | "refuse"`: how writes (`set*`, `do*`, `checkUpdate`) without their own file are answered: `accept` (default) with 200 and an empty body, `refuse` with 404 (Standby). A write with its own fixture file gets that file.
     - `"flaky": true`: every read fails once with `{"error":{"code":400.03}}` before it succeeds.
 - Accepted writes change later reads until the scenario changes: `setcmd<Name>` makes `getcmd<Name>` answer the value; `setProgram` with `{"zone":…}` sets `set` (and, except for `temp`, `act`) of those keys in that Zone's `getProgram` entry.
-- In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`.
+- In a test: `new FakeAppliance(dir, "running")`, `await fake.start()`, `fake.host` (`127.0.0.1:<port>` for the config), `fake.setScenario("idle")`, `fake.failNext("ai", "getDeviceStatus")`, `fake.stop()` (unreachable), `fake.requests` / `fake.writes`, `fake.delayMs`, `fake.maxConcurrentRequests`, `fake.requireLogin(username, password)` (digest login from now on; `fake.rejectedLogins` counts the 401 answers).
+
+The password column of the Appliance table is encrypted by admin (`encryptedAttributes` of the table, `appliances` is in `protectedNative`); `main.ts` decrypts it with `this.decrypt()` through `managerOptionsFromConfig()`. In the integration test, encrypt it with `harness.encryptValue()`.
 
 To add an Appliance, record its answers into a new folder with the naming above (the diagnostics output will use the same names). Replace serial number, MAC address and device UUID with fake values before you commit: fixtures must never contain real identifiers.
 
-`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`.
+`adorawash-v4000` was recorded from a real AdoraWash V4000 (serial `12345 678901`, MAC `FC:1B:FF:00:00:01` and UUID `1000001` are fake): `running` (complete), `finished`, `idle`, `awake` (switched on, idle), `standby` (display off: writes refused) and `flaky`. `second-idle` is made up from `idle`: a second AdoraWash V4000 with the fake serial `12345 678902` (UUID `1000002`), for tests with several Appliances. These scenarios are made up from `running` and not recorded: `eco-zero` (`getEcoInfo` answers only zeros), `eco-months` (with `lastMonth`/`lastYear`, the format of the integration's CombairSteamer fixture), `display-errors` (`displayedErrors` `E12`, `E36`; codes are invented) and `no-extras` (eco, notifications, cloud, V-ZUG-Home mode and `hh getDeviceStatus` refused).
 
 `hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.

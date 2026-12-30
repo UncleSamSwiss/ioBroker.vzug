@@ -1,7 +1,7 @@
 /**
  * Turns the adapter config (`native` of the instance) into the options of the Appliance modules.
  */
-import type { ManagerOptions } from "./appliance-manager.ts";
+import type { ApplianceOptions, ManagerOptions } from "./appliance-manager.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -27,19 +27,39 @@ function intervalMs(config: ioBroker.AdapterConfig, key: keyof typeof INTERVALS)
  * Options of the Appliance manager.
  *
  * @param config - The adapter config
+ * @param decrypt - Decrypts the password column of the Appliance table (admin encrypts it, `adapter.decrypt()`)
  */
-export function managerOptionsFromConfig(config: ioBroker.AdapterConfig): ManagerOptions {
+export function managerOptionsFromConfig(
+    config: ioBroker.AdapterConfig,
+    decrypt: (value: string) => string = value => value,
+): ManagerOptions {
     const rows = Array.isArray(config.appliances) ? config.appliances : [];
     return {
         appliances: rows
-            .map(row => ({ host: typeof row?.host === "string" ? row.host.trim() : "" }))
-            .filter(row => row.host !== ""),
+            .map(row => applianceOptions(row, decrypt))
+            .filter((row): row is ApplianceOptions => row !== undefined),
         intervals: {
             runningMs: intervalMs(config, "intervalRunning"),
             idleMs: intervalMs(config, "intervalIdle"),
             unreachableMs: intervalMs(config, "intervalUnreachable"),
         },
     };
+}
+
+function applianceOptions(
+    row: Partial<ioBroker.ApplianceConfig> | undefined,
+    decrypt: (value: string) => string,
+): ApplianceOptions | undefined {
+    const host = typeof row?.host === "string" ? row.host.trim() : "";
+    if (host === "") {
+        return undefined;
+    }
+    const username = typeof row?.username === "string" ? row.username.trim() : "";
+    if (username === "") {
+        return { host };
+    }
+    const password = typeof row?.password === "string" && row.password !== "" ? decrypt(row.password) : "";
+    return { host, username, password };
 }
 
 /**
