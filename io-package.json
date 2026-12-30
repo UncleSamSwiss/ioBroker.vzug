@@ -43,18 +43,8 @@
             "uk": "Локальна інтеграція побутової техніки V-ZUG (пральні машини, сушарки, посудомийні машини, духовки тощо)",
             "zh-cn": "V-ZUG 家电本地集成（洗衣机、烘干机、洗碗机、烤箱等）"
         },
-        "authors": [
-            "UncleSamSwiss <samuel.weibel@gmail.com>"
-        ],
-        "keywords": [
-            "vzug",
-            "v-zug",
-            "adorawash",
-            "adoradry",
-            "adoradish",
-            "appliance",
-            "washing machine"
-        ],
+        "authors": ["UncleSamSwiss <samuel.weibel@gmail.com>"],
+        "keywords": ["vzug", "v-zug", "adorawash", "adoradry", "adoradish", "appliance", "washing machine"],
         "licenseInformation": {
             "type": "free",
             "license": "MIT"
@@ -99,9 +89,7 @@
         "intervalSettings": 60,
         "intervalFirmware": 6
     },
-    "protectedNative": [
-        "appliances"
-    ],
+    "protectedNative": ["appliances"],
     "objects": [],
     "instanceObjects": [
         {
