@@ -5,8 +5,10 @@
  * interface (device status, firmware, updates, cloud, push notifications), the `hh` component the household
  * appliance (device info, User settings, programs, Eco info, V-ZUG-Home mode). Requests to one Appliance run one
  * after the other (concurrent requests make Appliances answer `400.03` more often), and each failed request is
- * retried once.
+ * retried once. With a username, requests use HTTP digest authentication.
  */
+import { randomBytes } from "node:crypto";
+import { digestAuthorization, parseDigestChallenge, type DigestChallenge } from "./digest-auth.ts";
 
 export type Component = "ai" | "hh";
 
@@ -99,6 +101,10 @@ export interface ApplianceClientOptions {
     timeoutMs?: number;
     /** Wait before the retry of a failed request in milliseconds (default 1 s). */
     retryDelayMs?: number;
+    /** Username for HTTP digest authentication; no login when empty. */
+    username?: string;
+    /** Password for HTTP digest authentication. */
+    password?: string;
 }
 
 /** Options of one command. */
@@ -116,12 +122,19 @@ export class ApplianceClient {
     private readonly retryDelayMs: number;
     private readonly closing = new AbortController();
     private queue: Promise<unknown> = Promise.resolve();
+    private readonly login: { username: string; password: string } | undefined;
+    /** The last digest challenge, reused (with a counted `nc`) until the Appliance sends a new one. */
+    private challenge: DigestChallenge | undefined;
+    private nonceCount = 0;
 
     public constructor(options: ApplianceClientOptions) {
         const host = options.host.trim().replace(/\/+$/, "");
         this.baseUrl = /^https?:\/\//i.test(host) ? host : `http://${host}`;
         this.timeoutMs = options.timeoutMs ?? 10_000;
         this.retryDelayMs = options.retryDelayMs ?? 1_000;
+        if (options.username) {
+            this.login = { username: options.username, password: options.password ?? "" };
+        }
     }
 
     /** Aborts all running requests; later requests fail as `unreachable`. */
@@ -294,19 +307,24 @@ export class ApplianceClient {
         }
         url += `&_=${Date.now()}`;
 
-        let response: Response;
-        try {
-            response = await fetch(url, {
-                signal: AbortSignal.any([this.closing.signal, AbortSignal.timeout(this.timeoutMs)]),
-            });
-        } catch (e) {
-            throw new ApplianceError("unreachable", `${command}: ${errorText(e)}`);
+        let { response, body } = await this.fetchOnce(url, command);
+        if (response.status === 401 && this.login) {
+            // The first request, or the nonce expired: answer the new challenge once
+            const challenge = parseDigestChallenge(response.headers.get("www-authenticate"));
+            if (challenge) {
+                this.challenge = challenge;
+                this.nonceCount = 0;
+                ({ response, body } = await this.fetchOnce(url, command));
+            }
         }
-        const body = await response.text().catch((e: unknown) => {
-            throw new ApplianceError("unreachable", `${command}: ${errorText(e)}`);
-        });
         if (response.status === 401) {
-            throw new ApplianceError("authFailed", `${command}: the Appliance rejected the login`);
+            this.challenge = undefined;
+            throw new ApplianceError(
+                "authFailed",
+                this.login
+                    ? `${command}: the Appliance rejected the login`
+                    : `${command}: the Appliance requires a login`,
+            );
         }
         const errorCode = parseErrorCode(body);
         if (response.status === 404 || errorCode === 404) {
@@ -326,6 +344,36 @@ export class ApplianceClient {
             }
         }
         return body.trim() === "" ? "" : body;
+    }
+
+    private async fetchOnce(url: string, command: string): Promise<{ response: Response; body: string }> {
+        const headers: Record<string, string> = {};
+        if (this.login && this.challenge) {
+            const { pathname, search } = new URL(url);
+            this.nonceCount++;
+            headers.Authorization = digestAuthorization({
+                challenge: this.challenge,
+                username: this.login.username,
+                password: this.login.password,
+                method: "GET",
+                uri: `${pathname}${search}`,
+                nc: this.nonceCount,
+                cnonce: randomBytes(8).toString("hex"),
+            });
+        }
+        let response: Response;
+        try {
+            response = await fetch(url, {
+                headers,
+                signal: AbortSignal.any([this.closing.signal, AbortSignal.timeout(this.timeoutMs)]),
+            });
+        } catch (e) {
+            throw new ApplianceError("unreachable", `${command}: ${errorText(e)}`);
+        }
+        const body = await response.text().catch((e: unknown) => {
+            throw new ApplianceError("unreachable", `${command}: ${errorText(e)}`);
+        });
+        return { response, body };
     }
 
     private wait(ms: number): Promise<void> {

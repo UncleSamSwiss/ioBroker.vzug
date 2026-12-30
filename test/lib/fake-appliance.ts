@@ -4,6 +4,7 @@
  *
  * This file must only import Node.js built-ins: the integration test loads it with plain Node.js.
  */
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -44,6 +45,9 @@ interface Failure {
 }
 
 const ERROR_404 = '{"error":{"code":404}}';
+/** Realm and nonce of the digest challenge (like the fake Appliance of the Home Assistant integration). */
+const REALM = "vzug-test";
+const NONCE = "fake-nonce-0001";
 const ERROR_400_03 = '{"error":{"code":400.03}}';
 
 /**
@@ -73,6 +77,8 @@ export class FakeAppliance {
     public maxConcurrentRequests = 0;
     /** Delay before every answer, in milliseconds. */
     public delayMs = 0;
+    /** Number of requests answered with HTTP 401 because they had no or a wrong login. */
+    public rejectedLogins = 0;
 
     private readonly fixtureDir: string;
     private scenario: string;
@@ -81,6 +87,7 @@ export class FakeAppliance {
     private concurrent = 0;
     private failures: Failure[] = [];
     private readonly flakyFailed = new Set<string>();
+    private login: { username: string; password: string } | undefined;
 
     /**
      * @param fixtureDir - Absolute path of the Appliance's fixture folder (holds one folder per scenario)
@@ -155,6 +162,16 @@ export class FakeAppliance {
         });
     }
 
+    /**
+     * Requires HTTP digest authentication (MD5, `qop=auth`) for every request from now on.
+     *
+     * @param username - The username the Appliance accepts
+     * @param password - The password the Appliance accepts
+     */
+    public requireLogin(username: string, password: string): void {
+        this.login = { username, password };
+    }
+
     /** Forgets all recorded requests and writes. */
     public clearRequests(): void {
         this.requests.length = 0;
@@ -166,6 +183,14 @@ export class FakeAppliance {
         this.concurrent++;
         this.maxConcurrentRequests = Math.max(this.maxConcurrentRequests, this.concurrent);
         try {
+            if (this.login && !isAuthorized(req, this.login)) {
+                this.rejectedLogins++;
+                res.writeHead(401, {
+                    "WWW-Authenticate": `Digest realm="${REALM}", qop="auth", nonce="${NONCE}", algorithm=MD5`,
+                });
+                res.end();
+                return;
+            }
             const answer = await this.answer(req);
             if (this.delayMs > 0) {
                 await new Promise(resolve => setTimeout(resolve, this.delayMs));
@@ -278,4 +303,33 @@ function statusOf(body: string): number {
         return 200;
     }
     return Number(match[1]) === 404 ? 404 : 400;
+}
+
+/**
+ * Checks the digest `Authorization` header of a request (RFC 7616, MD5, `qop=auth`).
+ *
+ * @param req - The request
+ * @param login - The accepted username and password
+ * @param login.username - Accepted username
+ * @param login.password - Accepted password
+ */
+function isAuthorized(req: IncomingMessage, login: { username: string; password: string }): boolean {
+    const header = req.headers.authorization ?? "";
+    if (!header.startsWith("Digest ")) {
+        return false;
+    }
+    const parts: Record<string, string> = {};
+    for (const match of header.slice(7).matchAll(/(\w+)=(?:"([^"]*)"|([^\s,]+))/g)) {
+        parts[match[1]] = match[2] ?? match[3];
+    }
+    if (parts.username !== login.username || parts.realm !== REALM || parts.nonce !== NONCE) {
+        return false;
+    }
+    if (parts.uri !== req.url || parts.qop !== "auth") {
+        return false;
+    }
+    const md5 = (text: string): string => createHash("md5").update(text).digest("hex");
+    const ha1 = md5(`${login.username}:${REALM}:${login.password}`);
+    const ha2 = md5(`${req.method ?? "GET"}:${parts.uri}`);
+    return parts.response === md5(`${ha1}:${NONCE}:${parts.nc}:${parts.cnonce}:auth:${ha2}`);
 }

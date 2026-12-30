@@ -7,6 +7,10 @@ declare global {
         interface ApplianceConfig {
             /** IP address or host name, optionally with `:port` */
             host: string;
+            /** Username for the login; empty when the Appliance needs none */
+            username?: string;
+            /** Password for the login, encrypted by admin (`encryptedAttributes`); decrypt with `adapter.decrypt()` */
+            password?: string;
         }
 
         interface AdapterConfig {

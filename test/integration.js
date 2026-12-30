@@ -46,5 +46,39 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(state?.ack, true);
             });
         });
+
+        suite("With a fake AdoraWash V4000 that requires a login", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(V4000, "running");
+                fake.requireLogin("fake-user", "fake-secret-pw");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("logs in with the password that admin stored encrypted", async function () {
+                this.timeout(60_000);
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                const password = await harness.encryptValue("fake-secret-pw");
+                assert.notEqual(password, "fake-secret-pw");
+                instance.native.appliances = [{ host: fake.host, username: "fake-user", password }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const connection = await harness.states.getStateAsync("vzug.0.info.connection");
+                assert.equal(connection?.val, true);
+                const reachable = await harness.states.getStateAsync("vzug.0.12345_678901.info.reachable");
+                assert.equal(reachable?.val, true);
+            });
+        });
     },
 });

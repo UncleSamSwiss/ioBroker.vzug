@@ -7,5 +7,8 @@
     "Idle": "空闲",
     "Unreachable": "无法访问",
     "User settings": "用户设置",
-    "Firmware": "固件"
+    "Firmware": "固件",
+    "Username": "用户名",
+    "Only if the appliance requires a login": "仅当设备需要登录时",
+    "Password": "密码"
 }

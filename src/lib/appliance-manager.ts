@@ -9,6 +9,10 @@ import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
 export interface ApplianceOptions {
     /** IP address or host name, optionally with `:port`. */
     host: string;
+    /** Username for the login; no login when empty. */
+    username?: string;
+    /** Password for the login (already decrypted). */
+    password?: string;
 }
 
 export interface ManagerOptions {
@@ -35,15 +39,17 @@ export class ApplianceManager {
     /** Starts all Appliance syncs; resolves when each one finished its first poll. */
     public async start(): Promise<void> {
         await this.setConnection(false);
-        const hosts = this.options.appliances.map(a => a.host.trim()).filter(host => host !== "");
-        if (hosts.length === 0) {
+        const appliances = this.options.appliances.map(a => ({ ...a, host: a.host.trim() })).filter(a => a.host !== "");
+        if (appliances.length === 0) {
             this.port.log.warn("No Appliance is configured: add one in the adapter settings");
             return;
         }
-        for (const host of hosts) {
+        for (const { host, username, password } of appliances) {
             this.syncs.push(
                 new ApplianceSync(this.port, {
                     host,
+                    username,
+                    password,
                     intervals: this.options.intervals,
                     retryDelayMs: this.options.retryDelayMs,
                     timeoutMs: this.options.timeoutMs,
@@ -52,6 +58,11 @@ export class ApplianceManager {
             );
         }
         await Promise.all(this.syncs.map(sync => sync.start()));
+    }
+
+    /** Hosts of the Appliances that rejected the login (or require one) at their last poll. */
+    public loginRejectedHosts(): string[] {
+        return this.syncs.filter(sync => sync.loginRejected).map(sync => sync.host);
     }
 
     /** Stops all timers and requests. */
