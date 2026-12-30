@@ -1,0 +1,1 @@
+{"type":"selection","description":"Warmwasseranschluss","command":"HOT_WATER","value":"AUS","options":["AUS","EIN","OHNE HEIZEN"],"alterable":true}

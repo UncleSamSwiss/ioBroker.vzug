@@ -8,6 +8,8 @@ import { ApplianceInfo } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
+import { HOB_ZONES } from "./hob.ts";
+import { ProgramControl } from "./program-control.ts";
 import { deriveProgramStatus, type ProgramStatus } from "./program-status.ts";
 import { UserSettings } from "./user-settings.ts";
 import { indexZones, ZoneFeature } from "./zones.ts";
@@ -88,6 +90,9 @@ export class ApplianceSync {
     private readonly firmware: FirmwareSync;
     private stopped = false;
     private zones: ZoneFeature | undefined;
+    private programControl: ProgramControl | undefined;
+    /** The Programs are read again on the next poll (at start and after the refresh button). */
+    private programsOutdated = true;
 
     public constructor(port: AdapterPort, options: ApplianceSyncOptions) {
         this.port = port;
@@ -167,7 +172,11 @@ export class ApplianceSync {
         if (relative === `${deviceId}.info.refresh`) {
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
             this.settingsRequested = true;
+            this.programsOutdated = true;
             await this.refresh();
+            return true;
+        }
+        if (this.programControl && (await this.programControl.handleStateChange(relative, state))) {
             return true;
         }
         if (relative === `${deviceId}.firmware.check`) {
@@ -278,6 +287,14 @@ export class ApplianceSync {
                 await this.createObjects(meta);
                 this.meta = meta;
                 this.settings = new UserSettings(this.port, this.client, deviceIdOf(meta.serial));
+                if (ProgramControl.accepts(meta.type)) {
+                    this.programControl = new ProgramControl(this.port, this.client, {
+                        deviceId: deviceIdOf(meta.serial),
+                        hhApiVersion: meta.hhApiVersion,
+                        isRunning: () => this.lastStatus?.state === "running",
+                        refresh: () => this.refresh(),
+                    });
+                }
             }
             const device = await this.client.getAiDeviceStatus();
             const programs = await this.client.getProgram().catch((e: unknown) => {
@@ -294,6 +311,13 @@ export class ApplianceSync {
             this.statusPolled = true;
             await this.updateZones(programs);
             await this.info?.poll();
+            if (this.programControl) {
+                if (this.programsOutdated) {
+                    await this.programControl.sync();
+                    this.programsOutdated = false;
+                }
+                await this.programControl.writeStatus(programs);
+            }
             this.loginRejectedValue = false;
             if (parts.firmware && this.deviceId) {
                 await this.pollFirmware(this.deviceId);
@@ -354,7 +378,7 @@ export class ApplianceSync {
         const deviceId = this.deviceId;
         if (!this.zones && deviceId && indexZones(programs).size > 0) {
             this.zones = new ZoneFeature(this.port, this.client, deviceId, {
-                handlers: { ...COOLING_ZONES },
+                handlers: { ...COOLING_ZONES, ...HOB_ZONES },
                 extensions: [new CoolingExtension(this.client)],
             });
         }

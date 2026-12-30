@@ -56,6 +56,10 @@ export const STATE_LINES: string[] = [
     "    firmware.check and firmware.install",
     "- fridges and wine coolers: zones.<zone>.temperature, zones.<zone>.targetTemperature (writable),",
     "    superCool/superFreeze (writable), functions.* (e.g. partyCooling, holidayMode), doors.<door>.*",
+    "- hobs: zones.<zone>.level (power level, 0 = off), zones.<zone>.panDetected; read-only",
+    "- programs (dishwashers, ovens, steamers): program.<id> (folder named by the program) holds the draft",
+    "    parameters (writable) and the buttons send and reset; program.stop (button) ends the running program;",
+    "    status.selectedProgram: ID of the program sent and waiting to be started at the appliance",
     "Write commands with ack false. The adapter sends them and then writes the value the appliance really has with",
     "ack true: if the value went back, the appliance refused it (standby or V-ZUG-Home mode not 2).",
 ];
@@ -63,6 +67,7 @@ export const STATE_LINES: string[] = [
 const HOW_TO = `How to talk to the user:
 - Name appliances by their model (device name), not by the serial number or the device ID.
 - Change settings, temperatures or functions only when the user asks for it; say when the appliance refused it.
+- Send or stop a program only on the user's explicit request; ask which program and options first.
 - Install a firmware update only on the user's explicit request, never while a program runs.
 - Show times (status.endTime) as local time of the user.`;
 

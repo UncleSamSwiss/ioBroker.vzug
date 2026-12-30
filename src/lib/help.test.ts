@@ -65,6 +65,7 @@ describe("help", () => {
             "settings.",
             "firmware.install",
             "zones.",
+            "program.",
         ]) {
             assert.ok(HELP.includes(id), id);
         }

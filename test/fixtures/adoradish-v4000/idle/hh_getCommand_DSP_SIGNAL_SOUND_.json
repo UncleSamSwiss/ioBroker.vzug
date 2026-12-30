@@ -1,0 +1,1 @@
+{"type":"selection","description":"Signalton","command":"DSP_SIGNAL_SOUND","value":"LEISE","options":["AUS","LEISE","LAUT"],"alterable":true}

@@ -1,0 +1,1 @@
+[{"id":93,"name":"Bierglas","status":"idle","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":5700},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]}}]

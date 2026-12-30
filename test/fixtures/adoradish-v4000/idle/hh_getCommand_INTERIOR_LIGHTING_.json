@@ -1,0 +1,1 @@
+{"type":"selection","description":"Innenraumbeleuchtung","command":"INTERIOR_LIGHTING","value":"10 min","options":["AUS","1 min","2 min","5 min","10 min","20 min"],"alterable":true}
