@@ -86,6 +86,8 @@ A new read command (e.g. for Zones) goes into `DIAGNOSTICS_STEPS` in `src/lib/di
 
 `hass-vzug/combicooler-v4000` comes from the Home Assistant integration (MIT, `test/fixtures/hass-vzug/LICENSE`) and was made up there, not recorded: `default`, `standby`, `illumination` (wine cooler light) and `nofreezer`. See its `README.md`.
 
+`hass-vzug/adorawash-v6000` is converted from the Home Assistant integration's fixture (MIT, `test/fixtures/hass-vzug/LICENSE`): `idle` is recorded (no OptiDos), `optidos`, `optidos-hh112` and `optidos-standby` are made up for OptiDos before and from hh API 1.12. See its `README.md`.
+
 `hass-vzug/cooktop-v4000` is a hob made up from the hob data of the Home Assistant integration's tests (no recording exists): `default` (Zone `1` on with a pan, Zone `2` off) and `off`. See its `README.md`.
 
 `hass-vzug/combairsteamer-v6000` is the Home Assistant integration's recording of an idle CombairSteamer V6000 (Zones `cookingChamber1`, `countdown1`, `warmingDrawer1`), with made-up per-program answers and the made-up scenarios `running`, `selected`, `ringing` and `standby` (from the integration's oven tests). See its `README.md`. Ovens send their Programs to the first cooking chamber (`programZone` of `ProgramControl`); every Zone that runs programs except hob Zones gets its own `stop`.

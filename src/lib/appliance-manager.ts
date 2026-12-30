@@ -7,6 +7,7 @@ import { ApplianceClient } from "./appliance-client.ts";
 import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
 import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
 import { collectDiagnostics } from "./diagnostics.ts";
+import { healthFindings, readApplianceHealth } from "./health.ts";
 
 /** One row of the Appliance table. */
 export interface ApplianceOptions {
@@ -86,6 +87,15 @@ export class ApplianceManager {
     /** Hosts of the Appliances that rejected the login (or require one) at their last poll. */
     public loginRejectedHosts(): string[] {
         return this.syncs.filter(sync => sync.loginRejected).map(sync => sync.host);
+    }
+
+    /**
+     * The findings of the system health (message `getHealth`), from what the syncs already know: no request
+     * goes to an Appliance.
+     */
+    public async getHealth(): Promise<ioBroker.HealthFinding[]> {
+        const appliances = await Promise.all(this.syncs.map(sync => readApplianceHealth(this.port, sync)));
+        return healthFindings(this.port.namespace, appliances);
     }
 
     /** Stops all timers and requests. */

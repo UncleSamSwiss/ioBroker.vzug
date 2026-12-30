@@ -4,10 +4,11 @@
  */
 import type { AdapterPort, Timer } from "./adapter-port.ts";
 import { ApplianceClient, ApplianceError, type ApplianceMeta, type ProgramEntry } from "./appliance-client.ts";
-import { ApplianceInfo } from "./appliance-info.ts";
+import { ApplianceInfo, versionAtLeast } from "./appliance-info.ts";
 import { deviceIdOf, INFO_CHANNEL, STATUS_CHANNEL, type ChannelDefinition } from "./appliance-objects.ts";
 import { COOLING_ZONES, CoolingExtension } from "./cooling.ts";
 import { FIRMWARE_CHANNEL, FirmwareSync } from "./firmware.ts";
+import { OptiDos } from "./optidos.ts";
 import { HOB_ZONES } from "./hob.ts";
 import { OVEN_ZONES } from "./oven.ts";
 import { ProgramControl } from "./program-control.ts";
@@ -78,6 +79,8 @@ export class ApplianceSync {
     private endTime: number | null = null;
     private lastError = "";
     private settings: UserSettings | undefined;
+    /** Only for washers. */
+    private optidos: OptiDos | undefined;
     private settingsReadAt: number | undefined;
     private settingsRequested = false;
     private timer: Timer | undefined;
@@ -126,7 +129,7 @@ export class ApplianceSync {
     }
 
     /** Device ID of the Appliance, or of the device known from an earlier run until the Appliance answers. */
-    private get currentDeviceId(): string | undefined {
+    public get currentDeviceId(): string | undefined {
         return this.deviceId ?? this.options.knownDeviceId;
     }
 
@@ -196,7 +199,10 @@ export class ApplianceSync {
             }
             return true;
         }
-        await this.settings?.handleCommand(relative.slice(deviceId.length + 1), state);
+        const relativeToDevice = relative.slice(deviceId.length + 1);
+        if (!(await this.optidos?.handleCommand(relativeToDevice, state))) {
+            await this.settings?.handleCommand(relativeToDevice, state);
+        }
         return true;
     }
 
@@ -290,6 +296,12 @@ export class ApplianceSync {
                 await this.createObjects(meta);
                 this.meta = meta;
                 this.settings = new UserSettings(this.port, this.client, deviceIdOf(meta.serial));
+                if (meta.type === "WA") {
+                    // an Appliance that doesn't report its hh API version is treated as older than 1.12
+                    const fromUserSettings =
+                        meta.hhApiVersion !== undefined && versionAtLeast(meta.hhApiVersion, [1, 12]);
+                    this.optidos = new OptiDos(this.port, this.client, deviceIdOf(meta.serial), fromUserSettings);
+                }
                 if (ProgramControl.accepts(meta.type)) {
                     this.programControl = new ProgramControl(this.port, this.client, {
                         deviceId: deviceIdOf(meta.serial),
@@ -311,6 +323,7 @@ export class ApplianceSync {
             const status = deriveProgramStatus(device, programs);
             await this.writeStatus(status, fetchedAt);
             await this.refreshSettingsIfDue(status, fetchedAt);
+            await this.optidos?.updateLevels(programs);
             this.lastStatus = status;
             this.statusPolled = true;
             await this.updateZones(programs);
@@ -370,6 +383,7 @@ export class ApplianceSync {
         }
         this.settingsRequested = false;
         await this.settings.refresh();
+        await this.optidos?.refresh();
         this.settingsReadAt = now;
     }
 

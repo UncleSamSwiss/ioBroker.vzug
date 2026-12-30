@@ -8,6 +8,7 @@ import { ApplianceManager } from "./lib/appliance-manager.ts";
 import { searchAppliances, tableOf } from "./lib/appliance-search.ts";
 import { managerOptionsFromConfig } from "./lib/config.ts";
 import { answerDiagnosticsMessage } from "./lib/diagnostics.ts";
+import { helpAnswer } from "./lib/help.ts";
 
 class Vzug extends utils.Adapter {
     private manager: ApplianceManager | undefined;
@@ -87,6 +88,10 @@ class Vzug extends utils.Adapter {
 
     private async answerMessage(obj: ioBroker.Message): Promise<ioBroker.MessagePayload> {
         switch (obj.command) {
+            case "help":
+                return helpAnswer();
+            case "getHealth":
+                return this.manager ? await this.manager.getHealth() : [];
             case "searchAppliances":
                 return { ...(await searchAppliances(tableOf(obj.message))) };
             case "diagnostics":

@@ -109,6 +109,18 @@ A change you make is sent to the appliance and then confirmed with the value the
 
 The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
 
+### OptiDos
+
+Washers with OptiDos (automatic detergent dosing) get an `optidos` channel with the two trays A and B. Washers without OptiDos get no `optidos` states.
+
+| State                    | Type   | Description                                                        |
+| ------------------------ | ------ | ------------------------------------------------------------------ |
+| `optidos.detergentA`/`B` | string | Detergent in the tray (dropdown, e.g. `Colour detergent`)          |
+| `optidos.dosageA`/`B`    | number | Dosage of the tray, with the appliance's min and max               |
+| `optidos.levelA`/`B`     | string | Fill level of the tray as the appliance reports it, e.g. `reserve` |
+
+Detergent and dosage are read and changed like the User settings (same interval, same confirmation, same warning in standby). The fill levels are read with the program status on every poll.
+
 ### Firmware
 
 | State                           | Type    | Description                                                                |
@@ -191,25 +203,47 @@ Fridges with a kitchen timer get the same `duration` and `ringing` states. Ovens
 
 Dishwashers, ovens, steamers and other appliances that accept programs over the network get a `program` channel. Washers, dryers and hobs don't: they refuse program selection over the network.
 
-| State                           | Type    | Description                                                                                                         |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `program.<id>`                  | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language        |
-| `program.<id>.<parameter>`      | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
-| `program.<id>.send`             | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
-| `program.<id>.reset`            | button  | Sets the draft parameters back to the appliance's defaults                                                          |
-| `program.stop`                  | button  | Ends the running program or clears the selected program                                                             |
-| `program.command`               | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
-| `status.selectedProgram`        | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
+| State                      | Type    | Description                                                                                                         |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `program.<id>`             | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language       |
+| `program.<id>.<parameter>` | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
+| `program.<id>.send`        | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
+| `program.<id>.reset`       | button  | Sets the draft parameters back to the appliance's defaults                                                          |
+| `program.stop`             | button  | Ends the running program or clears the selected program                                                             |
+| `program.command`          | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
+| `status.selectedProgram`   | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
 
 The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0. After **send**, the appliance waits for you to start the program at the appliance.
 
 Program names come from the program table of the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug) (MIT License, Copyright (c) 2023 Simon Berger), translated into all ioBroker languages. Programs the table doesn't know are named by the appliance or "Program `<id>`".
+
+## System health
+
+The adapter tells admin's page "System health" what needs you. Each finding names the appliance (model and IP address) and what to do; it disappears as soon as the cause is gone. You can switch off each kind on the page "System health" ("What Mio checks").
+
+| Kind (`check`)   | Severity | Meaning and what to do                                                                                                                                                      |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loginRejected`  | error    | The appliance rejects the login or requires one. Enter the username and password that are set on the appliance in its row of the adapter settings.                          |
+| `vzugHomeMode`   | warning  | The V-ZUG-Home mode is not "Operate and display", so the appliance refuses commands and changed settings. Set it to "Operate and display" in the settings on the appliance. |
+| `displayErrors`  | warning  | The appliance shows errors on its display (`info.errors`). Look them up in the operating instructions or contact the V-ZUG service.                                         |
+| `firmwareUpdate` | info     | A firmware update is available. Install it with the button `firmware.install` or on the appliance.                                                                          |
+
+An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable`.
+
+## Messages for scripts and AI agents
+
+The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer => ...)`); none of them changes anything:
+
+- `help`: a description of the adapter, its messages and its main states for AI agents; the answer lists all commands with `write`.
+- `getHealth`: the findings of the system health (see above), e.g. `sendTo("vzug.0", "getHealth", { lang: "en" }, a => log(JSON.stringify(a)))`.
+- `diagnostics` (`{ host }`) and `searchAppliances`: used by the buttons of the settings page.
 
 ## Support status
 
 - The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 - Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
 - Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
+- OptiDos (`optidos.*`) is built from the Home Assistant integration's code and made-up data only and not yet tested on a real washer with OptiDos. If your washer has OptiDos, please report whether its states are right in a GitHub issue, with the output of the diagnostics button.
 - Hobs (power level and pan detection per cooking zone) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own a V-ZUG hob that the V-ZUG app reaches on the network, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
 - Ovens and steamers (cooking chamber values, light, kitchen timer, warming drawer, stop per zone, programs with temperature and duration) are built from an idle recording of a CombairSteamer V6000 in the Home Assistant integration; running programs, the timer, the warming drawer and all program details are made up from the integration's tests (see `test/fixtures/hass-vzug/combairsteamer-v6000/README.md`) and have not been tested with a real appliance yet. If you own a V-ZUG oven or steamer, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
 - Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
@@ -233,10 +267,13 @@ Program names come from the program table of the Home Assistant integration [has
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
 - (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings
+- (UncleSamSwiss) OptiDos of washers: detergent and dosage of trays A and B can be seen and changed, and their fill levels are shown
 - (UncleSamSwiss) Hobs: power level and pan detection of each cooking zone (read-only, no program controls)
 - (UncleSamSwiss) Diagnostics also contain the modes of fridges and wine coolers
 - (UncleSamSwiss) Dishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program
 - (UncleSamSwiss) Ovens and steamers: cavity and food probe temperatures, probe, preheating and door per cooking zone, oven light, kitchen timer, warming drawer, stop per zone, and programs sent to the cooking chamber with temperature and duration
+- (UncleSamSwiss) Added the message "getHealth": the system health of admin shows rejected logins, a V-ZUG-Home mode that refuses commands, errors on the display and available firmware updates (common.supportedMessages.health)
+- (UncleSamSwiss) Added the message "help": a description of all messages and the main states for AI agents (e.g. pi-agent), and common.supportedMessages.help
 
 ## License
 
