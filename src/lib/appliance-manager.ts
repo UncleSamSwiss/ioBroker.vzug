@@ -3,8 +3,10 @@
  * Appliance is reachable. `main.ts` is a thin shell around it.
  */
 import type { AdapterPort } from "./adapter-port.ts";
+import { ApplianceClient } from "./appliance-client.ts";
 import { ApplianceSync, type PollIntervals } from "./appliance-sync.ts";
 import { deleteRemovedDevices, knownDeviceIds } from "./device-cleanup.ts";
+import { collectDiagnostics } from "./diagnostics.ts";
 
 /** One row of the Appliance table. */
 export interface ApplianceOptions {
@@ -32,6 +34,7 @@ export class ApplianceManager {
     private readonly port: AdapterPort;
     private readonly options: ManagerOptions;
     private readonly syncs: ApplianceSync[] = [];
+    private readonly diagnosticsClients = new Set<ApplianceClient>();
     private connected: boolean | undefined;
 
     public constructor(port: AdapterPort, options: ManagerOptions) {
@@ -89,6 +92,36 @@ export class ApplianceManager {
     public stop(): void {
         for (const sync of this.syncs) {
             sync.stop();
+        }
+        for (const client of this.diagnosticsClients) {
+            client.close();
+        }
+    }
+
+    /**
+     * Collects the anonymized answers of all read commands of an Appliance (see `diagnostics.ts`), with the
+     * login of the configured row of this host, if there is one. The result never contains the host or the
+     * credentials.
+     *
+     * @param host - IP address or host name as in the Appliance table
+     */
+    public async diagnostics(host: string): Promise<string> {
+        const trimmed = host.trim();
+        const row = this.options.appliances.find(a => a.host.trim() === trimmed);
+        const client = new ApplianceClient({
+            host: trimmed,
+            username: row?.username,
+            password: row?.password,
+            retryDelayMs: this.options.retryDelayMs,
+            timeoutMs: this.options.timeoutMs,
+        });
+        this.diagnosticsClients.add(client);
+        try {
+            const secrets = [trimmed, row?.username ?? "", row?.password ?? ""].filter(s => s !== "");
+            return await collectDiagnostics(client, secrets);
+        } finally {
+            this.diagnosticsClients.delete(client);
+            client.close();
         }
     }
 

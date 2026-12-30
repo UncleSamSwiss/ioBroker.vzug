@@ -7,6 +7,7 @@ import { createAdapterPort } from "./lib/adapter-port.ts";
 import { ApplianceManager } from "./lib/appliance-manager.ts";
 import { searchAppliances, tableOf } from "./lib/appliance-search.ts";
 import { managerOptionsFromConfig } from "./lib/config.ts";
+import { answerDiagnosticsMessage } from "./lib/diagnostics.ts";
 
 class Vzug extends utils.Adapter {
     private manager: ApplianceManager | undefined;
@@ -73,7 +74,7 @@ class Vzug extends utils.Adapter {
      * @param obj - The message
      */
     private onMessage(obj: ioBroker.Message): void {
-        if (!obj.callback) {
+        if (!obj?.callback) {
             return;
         }
         this.answerMessage(obj)
@@ -88,6 +89,14 @@ class Vzug extends utils.Adapter {
         switch (obj.command) {
             case "searchAppliances":
                 return { ...(await searchAppliances(tableOf(obj.message))) };
+            case "diagnostics":
+                return {
+                    ...(await answerDiagnosticsMessage(obj.message, host =>
+                        this.manager
+                            ? this.manager.diagnostics(host)
+                            : Promise.reject(new Error("The adapter is starting")),
+                    )),
+                };
             default:
                 return { error: `Unknown command: ${obj.command}` };
         }

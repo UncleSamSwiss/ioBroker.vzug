@@ -35,6 +35,12 @@ Instead of typing the addresses, click **Search the network**. The adapter sends
 
 The search only finds appliances in the same network as the ioBroker host (broadcasts don't pass routers, and in Docker only with host networking). If nothing is found, add the appliances by IP address. The search request is taken from the Home Assistant V-ZUG integration; if it doesn't find your appliance, please report it in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
 
+### Diagnostics
+
+If your appliance isn't supported yet or the adapter shows wrong values, press **Diagnostics** in its row of the appliance table (save the settings first, so the adapter knows the login). The adapter asks the appliance for everything it can read (device, firmware, updates, cloud, notifications, user settings, programs, V-ZUG-Home mode, eco info) and shows the raw answers in a dialog with a copy button. Paste them into a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues) together with a description of the problem.
+
+The diagnostics only read from the appliance; they never change anything. Serial number, MAC address and device UUID are replaced with fake values (also inside texts), the appliance's own name, its IP address and your username and password with `**REDACTED**`. Still have a look before you post them.
+
 ### Polling intervals
 
 | Setting         | Default    | Minimum    | Used when                                 |
@@ -172,6 +178,7 @@ A change is sent to the appliance, then the state is confirmed with the value th
 - (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number
+- (UncleSamSwiss) Diagnostics button per Appliance in the settings: shows the anonymized raw answers of the Appliance to paste into a GitHub issue
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
 - (UncleSamSwiss) Fridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings

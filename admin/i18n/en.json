@@ -16,5 +16,10 @@
     "Found %s appliances, %s of them new in the table": "Found %s appliances, %s of them new in the table",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.",
     "Found appliance": "Found appliance",
-    "Model and serial number, filled in by the search": "Model and serial number, filled in by the search"
+    "Model and serial number, filled in by the search": "Model and serial number, filled in by the search",
+    "Diagnostics": "Diagnostics",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.",
+    "Enter the IP address or host name of the appliance first": "Enter the IP address or host name of the appliance first",
+    "The appliance did not answer: check the IP address and save the settings": "The appliance did not answer: check the IP address and save the settings",
+    "The appliance rejected the login: check username and password and save the settings": "The appliance rejected the login: check username and password and save the settings"
 }

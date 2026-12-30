@@ -79,6 +79,22 @@ tests.integration(path.join(__dirname, ".."), {
                     `unexpected answer ${JSON.stringify(answer)}`,
                 );
             });
+
+            it("answers the diagnostics message of the settings with the anonymized answers", async function () {
+                this.timeout(60_000);
+                await harness.enableSendTo();
+                const answer = await new Promise(resolve =>
+                    harness.sendTo("vzug.0", "diagnostics", { host: fake.host }, resolve),
+                );
+                assert.ok(answer?.copyDialog, `copy dialog in ${JSON.stringify(answer)}`);
+                assert.equal(answer.copyDialog.type, "json");
+                const text = answer.copyDialog.text;
+                const report = JSON.parse(text);
+                assert.equal(report.answers["ai_getModelDescription.json"], "AdoraWash V4000");
+                for (const real of ["12345 678901", "FC:1B:FF:00:00:01", "1000001", fake.host]) {
+                    assert.ok(!text.includes(real), `${real} is not in the diagnostics`);
+                }
+            });
         });
 
         suite("With two fake AdoraWash V4000 and a removed Appliance", getHarness => {

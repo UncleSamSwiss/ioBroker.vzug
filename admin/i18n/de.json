@@ -16,5 +16,10 @@
     "Found %s appliances, %s of them new in the table": "%s Geräte gefunden, %s davon neu in der Tabelle",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Kein Gerät hat geantwortet. Prüfen Sie, ob die Geräte eingeschaltet und im selben Netzwerk sind, oder fügen Sie sie mit der IP-Adresse hinzu.",
     "Found appliance": "Gefundenes Gerät",
-    "Model and serial number, filled in by the search": "Modell und Seriennummer, von der Suche ausgefüllt"
+    "Model and serial number, filled in by the search": "Modell und Seriennummer, von der Suche ausgefüllt",
+    "Diagnostics": "Diagnose",
+    "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Sammelt die Rohantworten des Geräts (ohne Seriennummer, MAC-Adresse und Zugangsdaten), um ein Problem zu melden. Speichern Sie zuerst die Einstellungen.",
+    "Enter the IP address or host name of the appliance first": "Geben Sie zuerst die IP-Adresse oder den Hostnamen des Geräts ein",
+    "The appliance did not answer: check the IP address and save the settings": "Das Gerät hat nicht geantwortet: Überprüfen Sie die IP-Adresse und speichern Sie die Einstellungen",
+    "The appliance rejected the login: check username and password and save the settings": "Das Gerät hat die Anmeldung abgelehnt: Überprüfen Sie Benutzername und Passwort und speichern Sie die Einstellungen"
 }
