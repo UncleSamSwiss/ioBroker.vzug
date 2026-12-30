@@ -54,9 +54,21 @@ describe("searchAppliances", () => {
                     { host: second.host, username: "", password: "", name: "AdoraWash V4000 (12345 678902)" },
                 ],
             },
-            result: "searchFound",
-            args: ["2", "1"],
+            result: "searchFoundConfigured",
+            args: ["2", "1", first.host],
         });
+    });
+
+    it("lists every found Appliance that is already in the table", async () => {
+        const rows = [{ host: first.host }, { host: `http://${second.host}/` }];
+
+        const answer = await searchAppliances(rows, {
+            setTimer: realTimer,
+            discover: () => Promise.resolve([first.host, second.host]),
+        });
+
+        assert.equal(answer.result, "searchFoundConfigured");
+        assert.deepEqual(answer.args, ["2", "0", `${first.host}, http://${second.host}/`]);
     });
 
     it("adds an Appliance that doesn't tell its model with its address only", async () => {

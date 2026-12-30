@@ -77,7 +77,7 @@ tests.integration(path.join(__dirname, ".."), {
 
                 assert.ok(Date.now() - start < 15_000, "the search answers within its time limit");
                 assert.ok(
-                    ["searchFound", "searchNothingFound"].includes(answer.result),
+                    ["searchFound", "searchFoundConfigured", "searchNothingFound"].includes(answer.result),
                     `unexpected answer ${JSON.stringify(answer)}`,
                 );
             });

@@ -14,6 +14,7 @@
     "Search the network": "Поиск в сети",
     "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Находит устройства V-ZUG в локальной сети и добавляет их в таблицу; затем сохраните настройки",
     "Found %s appliances, %s of them new in the table": "Найдено устройств: %s, новых в таблице: %s",
+    "Found %s appliances, %s of them new in the table; already in the table: %s": "Найдено приборов: %s, из них новых в таблице: %s; уже в таблице: %s",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Ни одно устройство не ответило. Проверьте, что устройства включены и находятся в той же сети, или добавьте их по IP-адресу.",
     "Found appliance": "Найденное устройство",
     "Model and serial number, filled in by the search": "Модель и серийный номер, заполняются при поиске",

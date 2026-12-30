@@ -25,6 +25,7 @@
             "timeout": 30000,
             "result": {
                 "searchFound": "Found %s appliances, %s of them new in the table",
+                "searchFoundConfigured": "Found %s appliances, %s of them new in the table; already in the table: %s",
                 "searchNothingFound": "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address."
             },
             "xs": 12,

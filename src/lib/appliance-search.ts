@@ -12,8 +12,11 @@ import { discoverHosts } from "./discovery.ts";
 export interface SearchAnswer {
     /** The merged table; missing when nothing was found, so the form stays as it is. */
     native?: { appliances: ioBroker.ApplianceConfig[] };
-    /** `searchFound` (args: found, new) or `searchNothingFound`. */
-    result: "searchFound" | "searchNothingFound";
+    /**
+     * `searchFound` (args: found, new), `searchFoundConfigured` (args: found, new, the hosts of the found Appliances
+     * that were already in the table) or `searchNothingFound`.
+     */
+    result: "searchFound" | "searchFoundConfigured" | "searchNothingFound";
     args?: string[];
 }
 
@@ -48,16 +51,22 @@ export async function searchAppliances(
     );
     const appliances = rows.map(row => ({ ...row }));
     let added = 0;
+    const configured: string[] = [];
     hosts.forEach((host, i) => {
         const row = appliances.find(r => sameHost(r.host, host));
         if (row) {
             row.name = names[i] || row.name || "";
+            configured.push(row.host);
         } else {
             appliances.push({ host, username: "", password: "", name: names[i] });
             added++;
         }
     });
-    return { native: { appliances }, result: "searchFound", args: [String(hosts.length), String(added)] };
+    const args = [String(hosts.length), String(added)];
+    if (configured.length > 0) {
+        return { native: { appliances }, result: "searchFoundConfigured", args: [...args, configured.join(", ")] };
+    }
+    return { native: { appliances }, result: "searchFound", args };
 }
 
 /**

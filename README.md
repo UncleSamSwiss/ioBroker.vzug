@@ -33,7 +33,7 @@ If the appliance requires a login, also enter its **username** and **password**;
 
 #### Network search
 
-Instead of typing the addresses, click **Search the network**. The adapter sends the V-ZUG search request (a UDP broadcast to port 2047) into every local IPv4 network of the ioBroker host and collects the answers for 3 seconds. Every appliance that answers is added to the table with its IP address; the column **Found appliance** shows its model and serial number (empty if the appliance requires a login). Appliances that are already in the table are not added twice, they only get the column filled in. A message tells you how many appliances were found and how many of them are new. Save the settings to keep the new rows, and enter the login where an appliance needs one.
+Instead of typing the addresses, click **Search the network**. The adapter sends the V-ZUG search request (a UDP broadcast to port 2047) into every local IPv4 network of the ioBroker host and collects the answers for 3 seconds. Every appliance that answers is added to the table with its IP address; the column **Found appliance** shows its model and serial number (empty if the appliance requires a login). Appliances that are already in the table are not added twice, they only get the column filled in. A message tells you how many appliances were found, how many of them are new and which ones were already in the table. Save the settings to keep the new rows, and enter the login where an appliance needs one.
 
 The search only finds appliances in the same network as the ioBroker host (broadcasts don't pass routers, and in Docker only with host networking). If nothing is found, add the appliances by IP address. The search request is taken from the Home Assistant V-ZUG integration; if it doesn't find your appliance, please report it in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
 
@@ -272,7 +272,7 @@ The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer
 - (UncleSamSwiss) Several appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start
 - (UncleSamSwiss) Appliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
-- (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number
+- (UncleSamSwiss) Search button in the settings that finds appliances on the local network and adds them to the table with model and serial number; appliances that are already configured are named in the result
 - (UncleSamSwiss) Diagnostics button per Appliance in the settings: shows the anonymized raw answers of the Appliance to paste into a GitHub issue
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates; the appliance stays reachable while it installs an update and restarts

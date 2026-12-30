@@ -14,6 +14,7 @@
     "Search the network": "搜索网络",
     "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "在本地网络中查找 V-ZUG 电器并将其添加到表格中；之后请保存设置",
     "Found %s appliances, %s of them new in the table": "找到 %s 台电器，其中 %s 台是表格中新增的",
+    "Found %s appliances, %s of them new in the table; already in the table: %s": "找到 %s 台设备，其中 %s 台是表格中的新设备；已在表格中：%s",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "没有电器响应。请检查电器是否已开机并处于同一网络中，或者通过 IP 地址添加它们。",
     "Found appliance": "找到的电器",
     "Model and serial number, filled in by the search": "型号和序列号，由搜索填写",

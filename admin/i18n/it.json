@@ -14,6 +14,7 @@
     "Search the network": "Cerca nella rete",
     "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards": "Trova gli elettrodomestici V-ZUG nella rete locale e li aggiunge alla tabella; poi salva le impostazioni",
     "Found %s appliances, %s of them new in the table": "Trovati %s elettrodomestici, di cui %s nuovi nella tabella",
+    "Found %s appliances, %s of them new in the table; already in the table: %s": "Trovati %s elettrodomestici, di cui %s nuovi nella tabella; già nella tabella: %s",
     "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address.": "Nessun elettrodomestico ha risposto. Verifica che gli elettrodomestici siano accesi e nella stessa rete, oppure aggiungili tramite indirizzo IP.",
     "Found appliance": "Elettrodomestico trovato",
     "Model and serial number, filled in by the search": "Modello e numero di serie, compilati dalla ricerca",
