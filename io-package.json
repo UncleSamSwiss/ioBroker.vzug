@@ -1,0 +1,103 @@
+{
+    "common": {
+        "name": "vzug",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "V-ZUG",
+            "de": "V-ZUG",
+            "ru": "В-ЦУГ",
+            "pt": "V-ZUG",
+            "nl": "V-ZUG",
+            "fr": "V-ZUG",
+            "it": "V-ZUG",
+            "es": "V-ZUG",
+            "pl": "V-ZUG",
+            "uk": "В-ЗУГ",
+            "zh-cn": "V-ZUG"
+        },
+        "desc": {
+            "en": "Local integration of V-ZUG home appliances (washing machines, dryers, dishwashers, ovens, etc.)",
+            "de": "Lokale Integration von V-ZUG Haushaltsgeräten (Waschmaschinen, Trockner, Geschirrspüler, Backöfen etc.)",
+            "ru": "Локальная интеграция бытовой техники V-ZUG (стиральные машины, сушильные машины, посудомоечные машины, духовки и т. д.)",
+            "pt": "Integração local de eletrodomésticos V-ZUG (máquinas de lavar, secar, lavar loiça, fornos, etc.)",
+            "nl": "Lokale integratie van huishoudelijke apparaten van V-ZUG (wasmachines, drogers, vaatwassers, ovens, enz.)",
+            "fr": "Intégration locale des appareils électroménagers V-ZUG (machines à laver, sèche-linge, lave-vaisselle, fours, etc.)",
+            "it": "Integrazione locale degli elettrodomestici V-ZUG (lavatrici, asciugatrici, lavastoviglie, forni, ecc.)",
+            "es": "Integración local de electrodomésticos V-ZUG (lavadoras, secadoras, lavavajillas, hornos, etc.)",
+            "pl": "Lokalna integracja sprzętu AGD V-ZUG (pralki, suszarki, zmywarki, piekarniki itp.)",
+            "uk": "Локальна інтеграція побутової техніки V-ZUG (пральні машини, сушарки, посудомийні машини, духовки тощо)",
+            "zh-cn": "V-ZUG 家电本地集成（洗衣机、烘干机、洗碗机、烤箱等）"
+        },
+        "authors": ["UncleSamSwiss <samuel.weibel@gmail.com>"],
+        "keywords": ["vzug", "v-zug", "adorawash", "adoradry", "adoradish", "appliance", "washing machine"],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "vzug.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/UncleSamSwiss/ioBroker.vzug/main/admin/vzug.png",
+        "readme": "https://github.com/UncleSamSwiss/ioBroker.vzug/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "household",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "poll",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ]
+    },
+    "native": {},
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Device or service connected",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}
