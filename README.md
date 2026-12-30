@@ -97,6 +97,18 @@ A change you make is sent to the appliance and then confirmed with the value the
 
 The settings are read on the "User settings" interval, when a program starts or ends, and when you press `info.refresh`. Settings that appear (e.g. after a firmware update) are added, settings that disappear are deleted.
 
+### OptiDos
+
+Washers with OptiDos (automatic detergent dosing) get an `optidos` channel with the two trays A and B. Washers without OptiDos get no `optidos` states.
+
+| State                    | Type   | Description                                                        |
+| ------------------------ | ------ | ------------------------------------------------------------------ |
+| `optidos.detergentA`/`B` | string | Detergent in the tray (dropdown, e.g. `Colour detergent`)          |
+| `optidos.dosageA`/`B`    | number | Dosage of the tray, with the appliance's min and max               |
+| `optidos.levelA`/`B`     | string | Fill level of the tray as the appliance reports it, e.g. `reserve` |
+
+Detergent and dosage are read and changed like the User settings (same interval, same confirmation, same warning in standby). The fill levels are read with the program status on every poll.
+
 ### Firmware
 
 | State                           | Type    | Description                                                                |
@@ -120,6 +132,7 @@ The settings are read on the "User settings" interval, when a program starts or 
 
 - The display errors (`info.errors`, `info.problem`) and the last month / last year values (`eco.energyLastMonth`, `eco.energyLastYear`) are built from the data of the Home Assistant integration only and have not been tested on a real appliance yet. If your appliance shows them, or shows them wrongly, please report it in a GitHub issue.
 - Firmware updates (available, running, progress, install) are built from the Home Assistant integration's data only and not yet tested on a real appliance. If you install an update through the adapter, please report how it went in a GitHub issue.
+- OptiDos (`optidos.*`) is built from the Home Assistant integration's code and made-up data only and not yet tested on a real washer with OptiDos. If your washer has OptiDos, please report whether its states are right in a GitHub issue.
 
 ## Changelog
 
@@ -137,6 +150,7 @@ The settings are read on the "User settings" interval, when a program starts or 
 - (UncleSamSwiss) Optional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)
 - (UncleSamSwiss) User settings of the appliance can be seen and changed, grouped like in the appliance's menu
 - (UncleSamSwiss) Firmware: installed versions, update availability and progress, buttons to check for and install updates
+- (UncleSamSwiss) OptiDos of washers: detergent and dosage of trays A and B can be seen and changed, and their fill levels are shown
 
 ## License
 

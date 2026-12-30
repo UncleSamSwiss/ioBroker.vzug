@@ -1,0 +1,1 @@
+{"type":"range","description":"Dosierung B","command":"dosageB","value":"50","alterable":true,"minMax":["20","80"]}
