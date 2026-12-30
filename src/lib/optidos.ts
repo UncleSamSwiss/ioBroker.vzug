@@ -347,7 +347,9 @@ export class OptiDos {
      */
     private async readOptional(command: string, value: string | Record<string, unknown>): Promise<unknown> {
         try {
-            return await this.client.commandJson("hh", command, { value });
+            // one attempt: washers without OptiDos refuse these every time, and a part that couldn't be read keeps
+            // its last value until the next refresh
+            return await this.client.commandJson("hh", command, { value, attempts: 1 });
         } catch (e) {
             if (e instanceof ApplianceError && (e.kind === "refused" || e.kind === "invalidAnswer")) {
                 this.port.log.debug(`Reading OptiDos (${command}) of ${this.deviceId} failed: ${e.message}`);
