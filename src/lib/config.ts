@@ -56,12 +56,13 @@ function applianceOptions(
     if (host === "") {
         return undefined;
     }
+    const remoteStart = row?.remoteStart === true ? { remoteStart: true } : {};
     const username = typeof row?.username === "string" ? row.username.trim() : "";
     if (username === "") {
-        return { host };
+        return { host, ...remoteStart };
     }
     const password = typeof row?.password === "string" && row.password !== "" ? decrypt(row.password) : "";
-    return { host, username, password };
+    return { host, username, password, ...remoteStart };
 }
 
 /**

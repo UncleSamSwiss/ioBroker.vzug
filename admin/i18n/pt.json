@@ -21,5 +21,8 @@
     "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Coleta as respostas brutas do dispositivo (sem número de série, endereço MAC e credenciais) para relatar um problema. Salve as configurações primeiro.",
     "Enter the IP address or host name of the appliance first": "Insira primeiro o endereço IP ou o nome do host do dispositivo",
     "The appliance did not answer: check the IP address and save the settings": "O aparelho não respondeu: verifique o endereço IP e salve as configurações",
-    "The appliance rejected the login: check username and password and save the settings": "O aparelho rejeitou o login: verifique o nome de usuário e a senha e salve as configurações"
+    "The appliance rejected the login: check username and password and save the settings": "O aparelho rejeitou o login: verifique o nome de usuário e a senha e salve as configurações",
+    "Remote start allowed": "Arranque remoto permitido",
+    "Adds a start button to every program. Read the warning below the table first.": "Adiciona um botão de arranque a cada programa. Leia primeiro o aviso abaixo da tabela.",
+    "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.": "Arranque remoto: quando é permitido para um aparelho, o ioBroker, qualquer script e qualquer pessoa com acesso ao ioBroker podem iniciar os seus programas sem ninguém junto ao aparelho. Só o permita se o aparelho puder sempre arrancar em segurança sem supervisão (p. ex. nada deixado dentro ou em cima do forno). O aparelho pode recusar o arranque. As placas de cozinha nunca podem ser iniciadas."
 }

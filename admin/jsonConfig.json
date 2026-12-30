@@ -51,7 +51,7 @@
                     "title": "IP address or host name",
                     "help": "Optionally with a port, e.g. 192.168.1.20:8080",
                     "default": "",
-                    "width": "25%"
+                    "width": "20%"
                 },
                 {
                     "type": "text",
@@ -60,7 +60,7 @@
                     "help": "Model and serial number, filled in by the search",
                     "readOnly": true,
                     "default": "",
-                    "width": "20%"
+                    "width": "15%"
                 },
                 {
                     "type": "text",
@@ -75,7 +75,15 @@
                     "attr": "password",
                     "title": "Password",
                     "default": "",
-                    "width": "20%"
+                    "width": "15%"
+                },
+                {
+                    "type": "checkbox",
+                    "attr": "remoteStart",
+                    "title": "Remote start allowed",
+                    "help": "Adds a start button to every program. Read the warning below the table first.",
+                    "default": false,
+                    "width": "15%"
                 },
                 {
                     "type": "sendTo",
@@ -92,6 +100,16 @@
                     "width": "20%"
                 }
             ]
+        },
+        "remoteStartWarning": {
+            "type": "staticText",
+            "text": "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
         },
         "intervalsHeader": {
             "type": "header",

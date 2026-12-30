@@ -82,4 +82,22 @@ describe("adapter config", () => {
         );
         assert.deepEqual(options.appliances, [{ host: "192.168.1.20" }]);
     });
+
+    it("allows Remote start only for the rows where it is checked", () => {
+        const options = managerOptionsFromConfig({
+            ...DEFAULTS,
+            appliances: [
+                { host: "192.168.1.20", remoteStart: true },
+                { host: "192.168.1.21", username: "admin", password: "pw", remoteStart: true },
+                { host: "192.168.1.22", remoteStart: false },
+                { host: "192.168.1.23" },
+            ],
+        });
+        assert.deepEqual(options.appliances, [
+            { host: "192.168.1.20", remoteStart: true },
+            { host: "192.168.1.21", username: "admin", password: "pw", remoteStart: true },
+            { host: "192.168.1.22" },
+            { host: "192.168.1.23" },
+        ]);
+    });
 });

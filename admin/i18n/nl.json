@@ -21,5 +21,8 @@
     "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.": "Verzamelt de onbewerkte antwoorden van het apparaat (zonder serienummer, MAC-adres en inloggegevens) om een probleem te melden. Sla eerst de instellingen op.",
     "Enter the IP address or host name of the appliance first": "Voer eerst het IP-adres of de hostnaam van het apparaat in",
     "The appliance did not answer: check the IP address and save the settings": "Het apparaat antwoordde niet: controleer het IP-adres en sla de instellingen op",
-    "The appliance rejected the login: check username and password and save the settings": "Het apparaat heeft de login afgewezen: controleer gebruikersnaam en wachtwoord en sla de instellingen op"
+    "The appliance rejected the login: check username and password and save the settings": "Het apparaat heeft de login afgewezen: controleer gebruikersnaam en wachtwoord en sla de instellingen op",
+    "Remote start allowed": "Op afstand starten toegestaan",
+    "Adds a start button to every program. Read the warning below the table first.": "Voegt aan elk programma een startknop toe. Lees eerst de waarschuwing onder de tabel.",
+    "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.": "Op afstand starten: als dit voor een apparaat is toegestaan, kunnen ioBroker, elk script en iedereen met toegang tot ioBroker de programma's starten terwijl er niemand bij het apparaat is. Sta het alleen toe als het apparaat altijd veilig zonder toezicht kan starten (bijv. niets in of op de oven). Het apparaat kan het starten weigeren. Kookplaten kunnen nooit worden gestart."
 }

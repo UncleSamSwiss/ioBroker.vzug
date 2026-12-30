@@ -29,6 +29,8 @@ One instance handles any number of appliances; each one is polled on its own, so
 
 If the appliance requires a login, also enter its **username** and **password**; leave both empty otherwise. The adapter logs in with HTTP digest authentication, and the password is stored encrypted. If the appliance rejects the login, the adapter logs an error once ("check username and password") and shows the appliance as not reachable until the login works. Logging in has been built from the Home Assistant V-ZUG integration and not yet tested with a real appliance that requires a login: if you own one, please report whether it works in a [GitHub issue](https://github.com/UncleSamSwiss/ioBroker.vzug/issues).
 
+**Remote start allowed** (off by default) lets ioBroker start programs on this appliance without anyone at it; read [Remote start](#remote-start) and its safety note before you check it.
+
 #### Network search
 
 Instead of typing the addresses, click **Search the network**. The adapter sends the V-ZUG search request (a UDP broadcast to port 2047) into every local IPv4 network of the ioBroker host and collects the answers for 3 seconds. Every appliance that answers is added to the table with its IP address; the column **Found appliance** shows its model and serial number (empty if the appliance requires a login). Appliances that are already in the table are not added twice, they only get the column filled in. A message tells you how many appliances were found and how many of them are new. Save the settings to keep the new rows, and enter the login where an appliance needs one.
@@ -170,17 +172,24 @@ Each cooking zone of a hob is a channel `zones.<zone>`; the appliance numbers th
 
 Dishwashers, ovens, steamers and other appliances that accept programs over the network get a `program` channel. Washers, dryers and hobs don't: they refuse program selection over the network.
 
-| State                           | Type    | Description                                                                                                         |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `program.<id>`                  | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language        |
-| `program.<id>.<parameter>`      | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
-| `program.<id>.send`             | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
-| `program.<id>.reset`            | button  | Sets the draft parameters back to the appliance's defaults                                                          |
-| `program.stop`                  | button  | Ends the running program or clears the selected program                                                             |
-| `program.command`               | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
-| `status.selectedProgram`        | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
+| State                      | Type    | Description                                                                                                         |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `program.<id>`             | folder  | One folder per program, named by the program ID (e.g. `program.50` "Eco") and named in your ioBroker language       |
+| `program.<id>.<parameter>` | various | The program draft: the parameters the appliance reports for this program (start delay, options like `rinsePlus`, …) |
+| `program.<id>.send`        | button  | Sends the program with its draft parameters to the appliance (refused while a program is running)                   |
+| `program.<id>.start`       | button  | Only with **Remote start allowed**: sends the program with its draft parameters and starts it (see below)           |
+| `program.<id>.reset`       | button  | Sets the draft parameters back to the appliance's defaults                                                          |
+| `program.stop`             | button  | Ends the running program or clears the selected program                                                             |
+| `program.command`          | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
+| `status.selectedProgram`   | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
 
 The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0. After **send**, the appliance waits for you to start the program at the appliance.
+
+#### Remote start
+
+Like the V-ZUG app, the adapter normally only sends a program; someone starts it at the appliance. If you check **Remote start allowed** in the appliance's row of the settings (off by default), every program folder of that appliance also gets a `start` button. It sends the program with its draft parameters and then asks the appliance to start it (`setProgram {"status":"active"}`), like the experimental start of the Home Assistant integration. It is refused while a program is running. The appliance may refuse to start (for example when its door is open or V-ZUG-Home mode doesn't allow control): the adapter logs a warning and confirms the button anyway. When you uncheck the option, the start buttons are deleted at the next start of the adapter. Hobs never get start buttons.
+
+> **Safety note:** with Remote start allowed, ioBroker, every script and everyone with access to ioBroker can start the appliance while nobody is there. Only allow it if the appliance is always safe to start unattended (dishes loaded, nothing left in or on the oven), and protect the `start` states in your visualizations and scripts.
 
 Program names come from the program table of the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug) (MIT License, Copyright (c) 2023 Simon Berger), translated into all ioBroker languages. Programs the table doesn't know are named by the appliance or "Program `<id>`".
 
@@ -191,6 +200,7 @@ Program names come from the program table of the Home Assistant integration [has
 - Fridges and wine coolers (zones, SuperCool, SuperFreeze, PartyCooling, modes, door openings) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own one, please check whether it works and report problems in a GitHub issue.
 - Hobs (power level and pan detection per cooking zone) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own a V-ZUG hob that the V-ZUG app reaches on the network, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
 - Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
+- Remote start (`program.<id>.start`) is built only from the Home Assistant integration, whose start is experimental, and has not been tested on a real appliance yet. If you allow it, please report in a GitHub issue whether your appliance starts or refuses, with the output of the diagnostics button.
 
 ## Changelog
 
@@ -214,6 +224,7 @@ Program names come from the program table of the Home Assistant integration [has
 - (UncleSamSwiss) Hobs: power level and pan detection of each cooking zone (read-only, no program controls)
 - (UncleSamSwiss) Diagnostics also contain the modes of fridges and wine coolers
 - (UncleSamSwiss) Dishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program
+- (UncleSamSwiss) Remote start: an option per appliance (off by default) adds a start button to each program that sends and starts it; never for hobs
 
 ## License
 

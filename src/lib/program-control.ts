@@ -1,7 +1,7 @@
 /**
  * Program control of one Appliance (ADR 0001): a `program.<programId>` folder per Program with its Program
- * draft, `send` and `reset` buttons, plus `program.stop`, `program.command` and `status.selectedProgram`.
- * Only for Appliance types that accept programs over the network.
+ * draft, `send` and `reset` buttons (and `start` when Remote start is allowed), plus `program.stop`,
+ * `program.command` and `status.selectedProgram`. Only for Appliance types that accept programs over the network.
  */
 import type { AdapterPort } from "./adapter-port.ts";
 import { ApplianceError, isRecord, type ApplianceClient, type ProgramEntry } from "./appliance-client.ts";
@@ -29,6 +29,8 @@ export interface ProgramControlOptions {
     deviceId: string;
     /** Version of the `hh` API, decides how `setProgram` is sent. */
     hhApiVersion: string | undefined;
+    /** Whether the user allowed Remote start: each Program folder gets a `start` button. */
+    remoteStart: boolean;
     /** Whether a program is running now (sending is refused then). */
     isRunning: () => boolean;
     /** Reads the Appliance's status now, e.g. after a command. */
@@ -152,6 +154,8 @@ export class ProgramControl {
         }
         if (key === "send") {
             await this.send(program, relative, state);
+        } else if (key === "start" && this.options.remoteStart) {
+            await this.start(program, relative, state);
         } else if (key === "reset") {
             await this.reset(program);
             await this.port.setStateAsync(relative, { val: state.val, ack: true });
@@ -240,6 +244,15 @@ export class ProgramControl {
             common: { name: PROGRAM_TEXTS.reset, type: "boolean", role: "button", read: false, write: true },
             native: {},
         });
+        if (this.options.remoteStart) {
+            await this.port.setObjectNotExistsAsync(`${folder}.start`, {
+                type: "state",
+                common: { name: PROGRAM_TEXTS.start, type: "boolean", role: "button.start", read: false, write: true },
+                native: {},
+            });
+        } else {
+            await this.port.delObjectAsync(`${folder}.start`, { recursive: false });
+        }
         for (const parameter of program.parameters) {
             await this.syncParameter(`${folder}.${parameter.key}`, parameter);
         }
@@ -307,6 +320,32 @@ export class ProgramControl {
         await this.options.refresh();
     }
 
+    /**
+     * Remote start: sends the Program with its draft values, then asks the Appliance to start it
+     * (`{"status":"active"}`), like the Home Assistant integration's experimental start.
+     *
+     * @param program - The Program to start
+     * @param id - State ID of the start button
+     * @param state - The command
+     */
+    private async start(program: ProgramInfo, id: string, state: ioBroker.State): Promise<void> {
+        try {
+            if (this.options.isRunning()) {
+                this.port.log.warn(
+                    `Program ${program.id} was not started: a program is running. Stop it first with ${this.channelId}.stop.`,
+                );
+                return;
+            }
+            const command = programCommand(program.id, await this.draftValues(program));
+            if (await this.setProgram(command, `Sending program ${program.id}`)) {
+                await this.setProgram({ status: "active" }, `Starting program ${program.id}`);
+            }
+        } finally {
+            await this.port.setStateAsync(id, { val: state.val, ack: true });
+        }
+        await this.options.refresh();
+    }
+
     private async reset(program: ProgramInfo): Promise<void> {
         for (const parameter of program.parameters) {
             await this.port.setStateAsync(`${this.channelId}.${program.id}.${parameter.key}`, {
@@ -351,13 +390,15 @@ export class ProgramControl {
         await this.options.refresh();
     }
 
-    private async setProgram(command: Record<string, unknown>, action: string): Promise<void> {
+    /** @returns whether the Appliance accepted every request */
+    private async setProgram(command: Record<string, unknown>, action: string): Promise<boolean> {
         for (const value of setProgramRequests(command, this.options.hhApiVersion)) {
             const ok = await this.request(action, () => this.client.commandText("hh", "setProgram", { value }));
             if (!ok) {
-                return;
+                return false;
             }
         }
+        return true;
     }
 
     private async request(action: string, run: () => Promise<unknown>): Promise<boolean> {

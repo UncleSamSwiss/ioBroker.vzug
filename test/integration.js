@@ -216,6 +216,46 @@ tests.integration(path.join(__dirname, ".."), {
                 }
                 assert.equal(fake.writes[0]?.command, "setProgram");
                 assert.equal(JSON.parse(fake.writes[0]?.value ?? "{}").id, 50);
+                const start = await harness.objects.getObjectAsync("vzug.0.46126_182263.program.50.start");
+                assert.equal(start, null, "no start button without Remote start");
+            });
+        });
+
+        suite("With a fake AdoraDish V6000 and Remote start allowed", getHarness => {
+            /** @type {import("@iobroker/testing/build/tests/integration/lib/harness").TestHarness} */
+            let harness;
+            /** @type {FakeAppliance} */
+            let fake;
+
+            before(async () => {
+                harness = getHarness();
+                fake = new FakeAppliance(DISH, "idle");
+                await fake.start();
+            });
+
+            after(async () => {
+                await fake.stop();
+            });
+
+            it("sends and starts a program", async function () {
+                this.timeout(60_000);
+                const instance = await harness.objects.getObjectAsync("system.adapter.vzug.0");
+                assert.ok(instance);
+                instance.native.appliances = [{ host: fake.host, remoteStart: true }];
+                await harness.objects.setObjectAsync("system.adapter.vzug.0", instance);
+                await harness.startAdapterAndWait(true);
+
+                const start = await harness.objects.getObjectAsync("vzug.0.46126_182263.program.50.start");
+                assert.equal(start?.common.role, "button.start");
+                fake.clearRequests();
+                await harness.states.setStateAsync("vzug.0.46126_182263.program.50.start", { val: true, ack: false });
+                for (let i = 0; i < 50 && fake.writes.length < 2; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                assert.deepEqual(
+                    fake.writes.map(w => JSON.parse(w.value ?? "{}")).map(v => v.id ?? v.status),
+                    [50, "active"],
+                );
             });
         });
     },
