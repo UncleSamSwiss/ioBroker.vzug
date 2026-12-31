@@ -18,7 +18,7 @@ Relative imports name the `.ts` file (`import { x } from "./lib/x.ts"`), so they
 | File                           | Purpose                                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `src/main.ts`                  | Thin adapter shell: reads the config, runs the Appliance manager, forwards state changes, stops on unload   |
-| `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums)                                                |
+| `src/lib/config.ts`            | Adapter config → manager options (intervals in ms, minimums, maximums, setTimeout() limit)                  |
 | `src/lib/adapter-port.ts`      | The narrow adapter interface (`AdapterPort`) the Appliance modules use, and `createAdapterPort(adapter)`    |
 | `src/lib/appliance-manager.ts` | One Appliance sync per configured Appliance, `info.connection`, routing of state changes                    |
 | `src/lib/device-cleanup.ts`    | Matches existing devices to configured Appliances (`native.host`), deletes devices of removed ones          |

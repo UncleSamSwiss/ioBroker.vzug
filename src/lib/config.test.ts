@@ -46,6 +46,60 @@ describe("adapter config", () => {
         });
     });
 
+    it("reduces intervals above their maximum", () => {
+        const options = managerOptionsFromConfig({
+            ...DEFAULTS,
+            intervalRunning: 3601,
+            intervalIdle: 3_000_000,
+            intervalUnreachable: 40_000,
+            intervalSettings: 1e12,
+            intervalFirmware: 169,
+        });
+        assert.deepEqual(options.intervals, {
+            runningMs: 3_600_000,
+            idleMs: 3_600_000,
+            unreachableMs: 86_400_000,
+            firmwareMs: 604_800_000,
+        });
+        assert.equal(options.settingsMs, 86_400_000);
+        assert.deepEqual(settingsIntervalsFromConfig({ ...DEFAULTS, intervalSettings: 1441, intervalFirmware: 1e9 }), {
+            settingsMs: 86_400_000,
+            firmwareMs: 604_800_000,
+        });
+    });
+
+    it("keeps intervals that are exactly at their maximum", () => {
+        const options = managerOptionsFromConfig({
+            ...DEFAULTS,
+            intervalRunning: 3600,
+            intervalIdle: 3600,
+            intervalUnreachable: 1440,
+            intervalSettings: 1440,
+            intervalFirmware: 168,
+        });
+        assert.deepEqual(options.intervals, {
+            runningMs: 3_600_000,
+            idleMs: 3_600_000,
+            unreachableMs: 86_400_000,
+            firmwareMs: 604_800_000,
+        });
+        assert.equal(options.settingsMs, 86_400_000);
+    });
+
+    it("never exceeds the largest delay of setTimeout()", () => {
+        const options = managerOptionsFromConfig({
+            ...DEFAULTS,
+            intervalRunning: Number.MAX_VALUE,
+            intervalIdle: Number.MAX_VALUE,
+            intervalUnreachable: Number.MAX_VALUE,
+            intervalSettings: Number.MAX_VALUE,
+            intervalFirmware: Number.MAX_VALUE,
+        });
+        for (const ms of [...Object.values(options.intervals), options.settingsMs]) {
+            assert.ok(ms > 0 && ms <= 2_147_483_647, `${ms} ms is out of range`);
+        }
+    });
+
     it("uses the defaults for missing or invalid intervals", () => {
         const options = managerOptionsFromConfig({ appliances: [] } as unknown as ioBroker.AdapterConfig);
         assert.deepEqual(options.intervals, {

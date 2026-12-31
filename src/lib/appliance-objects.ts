@@ -46,6 +46,7 @@ export const INFO_CHANNEL = {
         serial: text(TEXTS.serial, "info.serial"),
         articleNumber: text(TEXTS.articleNumber),
         reachable: indicator(TEXTS.reachable, "indicator.reachable"),
+        unreachable: indicator(TEXTS.unreachable, "indicator.maintenance.unreach"),
         refresh: button(TEXTS.refresh),
     },
 } satisfies ChannelDefinition;

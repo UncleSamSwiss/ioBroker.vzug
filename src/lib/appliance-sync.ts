@@ -296,7 +296,18 @@ export class ApplianceSync {
         }
         this.timer = this.port.setTimer(() => {
             this.timer = undefined;
-            void this.trigger(parts);
+            // nothing awaits a scheduled poll: catch what pollOnce() lets through (e.g. a state write that
+            // fails); runPolls() has already scheduled the next poll
+            this.trigger(parts).catch((e: unknown) => {
+                if (!this.stopped) {
+                    this.logOnce(
+                        "error",
+                        `Polling the Appliance at ${this.host} failed: ${String(e)}. The adapter keeps polling; ` +
+                            "if this error stays, check the ioBroker log for problems with the states database " +
+                            "and restart the adapter instance",
+                    );
+                }
+            });
         }, ms);
     }
 
@@ -469,7 +480,7 @@ export class ApplianceSync {
     }
 
     /**
-     * Writes `info.reachable` and logs a change.
+     * Writes `info.reachable` and the inverted `info.unreachable`, and logs a change.
      *
      * @param reachable - Whether the Appliance answered
      * @param reason - Why it is not reachable
@@ -481,6 +492,7 @@ export class ApplianceSync {
         const deviceId = this.currentDeviceId;
         if (deviceId) {
             await this.port.setStateChangedAsync(`${deviceId}.info.reachable`, { val: reachable, ack: true });
+            await this.port.setStateChangedAsync(`${deviceId}.info.unreachable`, { val: !reachable, ack: true });
         }
         if (reachable) {
             if (changed) {

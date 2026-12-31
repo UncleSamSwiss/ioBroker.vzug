@@ -13,7 +13,7 @@
 
 ## vzug adapter for ioBroker
 
-Connects V-ZUG household appliances on your local network to ioBroker. The adapter talks directly to the appliances over their local HTTP interface; no cloud account is needed. It is modelled on the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug).
+Connects [V-ZUG](https://www.vzug.com) household appliances on your local network to ioBroker. The adapter talks directly to the appliances over their local HTTP interface; no cloud account is needed. It is modelled on the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug).
 
 Tested with an AdoraWash V4000 and an AdoraDish V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
 
@@ -47,13 +47,15 @@ The diagnostics only read from the appliance; they never change anything. Serial
 
 ### Polling intervals
 
-| Setting         | Default    | Minimum    | Used when                                 |
-| --------------- | ---------- | ---------- | ----------------------------------------- |
-| Program running | 30 seconds | 10 seconds | a program is running or finished          |
-| Idle            | 60 seconds | 10 seconds | no program is running                     |
-| Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
-| User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
-| Firmware        | 6 hours    | 1 hour     | checking the firmware and its updates     |
+| Setting         | Default    | Minimum    | Maximum               | Used when                                 |
+| --------------- | ---------- | ---------- | --------------------- | ----------------------------------------- |
+| Program running | 30 seconds | 10 seconds | 3600 seconds (1 hour) | a program is running or finished          |
+| Idle            | 60 seconds | 10 seconds | 3600 seconds (1 hour) | no program is running                     |
+| Unreachable     | 5 minutes  | 1 minute   | 1440 minutes (1 day)  | the appliance didn't answer the last time |
+| User settings   | 60 minutes | 5 minutes  | 1440 minutes (1 day)  | reading the user settings                 |
+| Firmware        | 6 hours    | 1 hour     | 168 hours (1 week)    | checking the firmware and its updates     |
+
+A value outside these limits is raised to the minimum or reduced to the maximum.
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
 
@@ -68,6 +70,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 | `info.serial`               | string  | Serial number                                                                                 |
 | `info.articleNumber`        | string  | Article number                                                                                |
 | `info.reachable`            | boolean | Whether the appliance answered the last poll                                                  |
+| `info.unreachable`          | boolean | The inverse of `info.reachable`: `true` when the appliance didn't answer the last poll        |
 | `info.refresh`              | button  | Reads all values from the appliance now                                                       |
 | `info.lastNotification`     | string  | Text of the last push notification, e.g. "Program 40°C finished – energy 0.9 kWh, water 70 ℓ" |
 | `info.lastNotificationTime` | number  | Time of the last push notification (timestamp in ms)                                          |
@@ -241,7 +244,7 @@ The adapter tells admin's page "System health" what needs you. Each finding name
 | `displayErrors`  | warning  | The appliance shows errors on its display (`info.errors`). Look them up in the operating instructions or contact the V-ZUG service.                                         |
 | `firmwareUpdate` | info     | A firmware update is available. Install it with the button `firmware.install` or on the appliance.                                                                          |
 
-An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable`.
+An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable` (the same condition is in `info.unreachable`).
 
 ## Messages for scripts and AI agents
 
@@ -272,6 +275,14 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (UncleSamSwiss) A scheduled poll that fails (e.g. when a state can't be written) no longer crashes the adapter; the error is logged once and polling continues
+- (UncleSamSwiss) New state `info.unreachable` (role `indicator.maintenance.unreach`), the inverse of `info.reachable`, so the type detector recognizes the devices
+- (UncleSamSwiss) The polling intervals have a maximum (see the table under "Polling intervals"); a larger value no longer makes the adapter poll the appliance every millisecond
+- (UncleSamSwiss) The README links to the manufacturer V-ZUG
+
 ### 0.1.4 (2026-12-31)
 
 - (UncleSamSwiss) Settings and program options with a list of text values use the role `text`, and numeric program options the role `level`, as the ioBroker object structure check requires

@@ -95,6 +95,7 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
             assert.equal(value(`${DEVICE}.info.serial`), "12345 678901");
             assert.equal(value(`${DEVICE}.info.articleNumber`), "1104200001");
             assert.equal(value(`${DEVICE}.info.reachable`), true);
+            assert.equal(value(`${DEVICE}.info.unreachable`), false);
         });
 
         it("defines the information states with roles, types and read/write flags", () => {
@@ -110,6 +111,11 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
                 { ...common(`${DEVICE}.info.reachable`), name: undefined },
                 { name: undefined, type: "boolean", role: "indicator.reachable", read: true, write: false },
             );
+            assert.deepEqual(
+                { ...common(`${DEVICE}.info.unreachable`), name: undefined },
+                { name: undefined, type: "boolean", role: "indicator.maintenance.unreach", read: true, write: false },
+            );
+            assert.equal(Object.keys(common(`${DEVICE}.info.unreachable`).name as Record<string, string>).length, 11);
             assert.deepEqual(
                 { ...common(`${DEVICE}.info.refresh`), name: undefined },
                 { name: undefined, type: "boolean", role: "button", read: false, write: true },
@@ -261,6 +267,8 @@ describe("ApplianceManager reachability and polling", () => {
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, false);
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.ack, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.val, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.ack, true);
         assert.equal(t.state("info.connection")?.val, false);
         assert.equal(t.state(`${DEVICE}.status.state`)?.val, "running");
     });
@@ -282,7 +290,68 @@ describe("ApplianceManager reachability and polling", () => {
         await fake.start();
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.val, false);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.ack, true);
         assert.equal(t.state("info.connection")?.val, true);
+    });
+
+    describe("when a state write of a scheduled poll fails", () => {
+        const rejections: unknown[] = [];
+        const onRejection = (e: unknown): void => {
+            rejections.push(e);
+        };
+        let listeners: NodeJS.UnhandledRejectionListener[] = [];
+
+        beforeEach(() => {
+            // replace the listener of mocha.setup.js, which throws, so an unhandled rejection fails the assertion
+            rejections.length = 0;
+            listeners = process.listeners("unhandledRejection");
+            process.removeAllListeners("unhandledRejection");
+            process.on("unhandledRejection", onRejection);
+        });
+
+        afterEach(() => {
+            process.off("unhandledRejection", onRejection);
+            for (const listener of listeners) {
+                process.on("unhandledRejection", listener);
+            }
+        });
+
+        /** Lets Node.js report unhandled rejections. */
+        async function settle(): Promise<void> {
+            await new Promise(resolve => setImmediate(resolve));
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+
+        it("logs the error once and still schedules the next poll", async () => {
+            await startManager();
+            t.port.setStateChangedAsync = () => Promise.reject(new Error("states DB not available"));
+            await fake.stop();
+            await runScheduledPoll();
+            await runScheduledPoll();
+            await settle();
+            assert.deepEqual(rejections, []);
+            assert.deepEqual(t.pendingTimers(), [INTERVALS.unreachableMs]);
+            const errors = t.logs.filter(l => l.level === "error" && l.message.includes("states DB not available"));
+            assert.equal(errors.length, 1);
+        });
+
+        it("logs no error while the adapter is stopping", async () => {
+            const m = await startManager();
+            let written = false;
+            t.port.setStateChangedAsync = () => {
+                written = true;
+                m.stop();
+                return Promise.reject(new Error("states DB not available"));
+            };
+            await fake.stop();
+            t.fireTimers();
+            await waitFor(() => written, "the poll writes info.reachable");
+            await settle();
+            assert.deepEqual(rejections, []);
+            assert.deepEqual(t.pendingTimers(), []);
+            assert.ok(!t.logs.some(l => l.level === "error"));
+        });
     });
 
     it("corrects the role of status.remaining created by an earlier version", async () => {

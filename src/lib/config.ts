@@ -8,20 +8,23 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 
-/** Default, minimum (in the unit of the setting) and unit of each polling interval. */
+/** Largest delay that `setTimeout()` accepts; Node.js replaces a longer one with 1 ms. */
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** Default, minimum and maximum (in the unit of the setting) and unit of each polling interval. */
 const INTERVALS = {
-    intervalRunning: { default: 30, min: 10, unitMs: SECOND },
-    intervalIdle: { default: 60, min: 10, unitMs: SECOND },
-    intervalUnreachable: { default: 5, min: 1, unitMs: MINUTE },
-    intervalSettings: { default: 60, min: 5, unitMs: MINUTE },
-    intervalFirmware: { default: 6, min: 1, unitMs: HOUR },
+    intervalRunning: { default: 30, min: 10, max: 3600, unitMs: SECOND },
+    intervalIdle: { default: 60, min: 10, max: 3600, unitMs: SECOND },
+    intervalUnreachable: { default: 5, min: 1, max: 1440, unitMs: MINUTE },
+    intervalSettings: { default: 60, min: 5, max: 1440, unitMs: MINUTE },
+    intervalFirmware: { default: 6, min: 1, max: 168, unitMs: HOUR },
 };
 
 function intervalMs(config: ioBroker.AdapterConfig, key: keyof typeof INTERVALS): number {
-    const { default: def, min, unitMs } = INTERVALS[key];
+    const { default: def, min, max, unitMs } = INTERVALS[key];
     const raw = Number(config[key]);
     const value = Number.isFinite(raw) ? raw : def;
-    return Math.max(value, min) * unitMs;
+    return Math.min(Math.min(Math.max(value, min), max) * unitMs, MAX_TIMEOUT_MS);
 }
 
 /**
