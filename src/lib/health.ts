@@ -1,8 +1,8 @@
 /**
  * System health (message `getHealth`): turns what the adapter already knows about each Appliance into the
  * findings that admin shows on its page "System health". A finding is a condition: it is reported as long as
- * it is true. "Unreachable" is no finding of its own: admin reports `info.reachable` (role
- * `indicator.reachable`) itself.
+ * it is true. "Unreachable" is no finding of its own: admin reports it itself from the device's `statusStates`
+ * (`info.reachable`); `info.unreachable` (role `indicator.maintenance.unreach`) is its inverse for the type detector.
  */
 import type { AdapterPort } from "./adapter-port.ts";
 import type { Translated } from "./texts.ts";

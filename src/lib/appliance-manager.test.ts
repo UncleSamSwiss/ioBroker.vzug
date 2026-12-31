@@ -95,6 +95,7 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
             assert.equal(value(`${DEVICE}.info.serial`), "12345 678901");
             assert.equal(value(`${DEVICE}.info.articleNumber`), "1104200001");
             assert.equal(value(`${DEVICE}.info.reachable`), true);
+            assert.equal(value(`${DEVICE}.info.unreachable`), false);
         });
 
         it("defines the information states with roles, types and read/write flags", () => {
@@ -110,6 +111,11 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
                 { ...common(`${DEVICE}.info.reachable`), name: undefined },
                 { name: undefined, type: "boolean", role: "indicator.reachable", read: true, write: false },
             );
+            assert.deepEqual(
+                { ...common(`${DEVICE}.info.unreachable`), name: undefined },
+                { name: undefined, type: "boolean", role: "indicator.maintenance.unreach", read: true, write: false },
+            );
+            assert.equal(Object.keys(common(`${DEVICE}.info.unreachable`).name as Record<string, string>).length, 11);
             assert.deepEqual(
                 { ...common(`${DEVICE}.info.refresh`), name: undefined },
                 { name: undefined, type: "boolean", role: "button", read: false, write: true },
@@ -261,6 +267,8 @@ describe("ApplianceManager reachability and polling", () => {
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, false);
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.ack, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.val, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.ack, true);
         assert.equal(t.state("info.connection")?.val, false);
         assert.equal(t.state(`${DEVICE}.status.state`)?.val, "running");
     });
@@ -282,6 +290,8 @@ describe("ApplianceManager reachability and polling", () => {
         await fake.start();
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, true);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.val, false);
+        assert.equal(t.state(`${DEVICE}.info.unreachable`)?.ack, true);
         assert.equal(t.state("info.connection")?.val, true);
     });
 

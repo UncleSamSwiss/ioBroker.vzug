@@ -44,7 +44,8 @@ const COMMANDS_TEXT = `Commands (sendTo vzug.0):
 export const STATE_LINES: string[] = [
     "Each appliance is a device vzug.0.<device>; <device> = serial number with spaces as _ (e.g. 12345_678901).",
     "Its name is the model; info.model too. Below the device:",
-    "- info.reachable (boolean): whether the appliance answered the last poll; info.refresh (button): poll now",
+    "- info.reachable (boolean): whether the appliance answered the last poll; info.unreachable: its inverse",
+    "- info.refresh (button): poll now",
     "- info.vzugHomeMode: 0 off, 1 display only, 2 operate and display; only 2 accepts commands from ioBroker",
     "- info.errors (string, comma separated), info.problem (boolean): errors on the display",
     "- status.state: idle, running or finished; status.program, status.statusText (texts of the appliance),",

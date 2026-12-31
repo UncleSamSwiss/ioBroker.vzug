@@ -68,6 +68,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 | `info.serial`               | string  | Serial number                                                                                 |
 | `info.articleNumber`        | string  | Article number                                                                                |
 | `info.reachable`            | boolean | Whether the appliance answered the last poll                                                  |
+| `info.unreachable`          | boolean | The inverse of `info.reachable`: `true` when the appliance didn't answer the last poll        |
 | `info.refresh`              | button  | Reads all values from the appliance now                                                       |
 | `info.lastNotification`     | string  | Text of the last push notification, e.g. "Program 40°C finished – energy 0.9 kWh, water 70 ℓ" |
 | `info.lastNotificationTime` | number  | Time of the last push notification (timestamp in ms)                                          |
@@ -241,7 +242,7 @@ The adapter tells admin's page "System health" what needs you. Each finding name
 | `displayErrors`  | warning  | The appliance shows errors on its display (`info.errors`). Look them up in the operating instructions or contact the V-ZUG service.                                         |
 | `firmwareUpdate` | info     | A firmware update is available. Install it with the button `firmware.install` or on the appliance.                                                                          |
 
-An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable`.
+An appliance that can't be reached is not reported by the adapter: admin reports it itself from `info.reachable` (the same condition is in `info.unreachable`).
 
 ## Messages for scripts and AI agents
 
@@ -275,6 +276,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 ### **WORK IN PROGRESS**
 
 - (UncleSamSwiss) A scheduled poll that fails (e.g. when a state can't be written) no longer crashes the adapter; the error is logged once and polling continues
+- (UncleSamSwiss) New state `info.unreachable` (role `indicator.maintenance.unreach`), the inverse of `info.reachable`, so the type detector recognizes the devices
 
 ### 0.1.4 (2026-12-31)
 

@@ -475,7 +475,7 @@ export class ApplianceSync {
     }
 
     /**
-     * Writes `info.reachable` and logs a change.
+     * Writes `info.reachable` and the inverted `info.unreachable`, and logs a change.
      *
      * @param reachable - Whether the Appliance answered
      * @param reason - Why it is not reachable
@@ -487,6 +487,7 @@ export class ApplianceSync {
         const deviceId = this.currentDeviceId;
         if (deviceId) {
             await this.port.setStateChangedAsync(`${deviceId}.info.reachable`, { val: reachable, ack: true });
+            await this.port.setStateChangedAsync(`${deviceId}.info.unreachable`, { val: !reachable, ack: true });
         }
         if (reachable) {
             if (changed) {
