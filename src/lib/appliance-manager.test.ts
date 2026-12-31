@@ -71,6 +71,19 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
             assert.equal(t.object(`${DEVICE}.status`)?.type, "channel");
         });
 
+        it("gives durations a role that admin doesn't show as a date", () => {
+            assert.equal(t.object(`${DEVICE}.status.remaining`)?.common.role, "value.interval");
+            // admin formats roles matching this as a date (value.timer matches it too)
+            const asDate = /^value\.time|^date/;
+            const durationUnits = ["ms", "s", "min", "h", "d"];
+            for (const id of t.objectIds()) {
+                const common = t.object(id)?.common as Partial<ioBroker.StateCommon> | undefined;
+                if (common?.unit && durationUnits.includes(common.unit)) {
+                    assert.ok(!asDate.test(common.role ?? ""), `${id} (${common.role}) is shown as a date`);
+                }
+            }
+        });
+
         it("shows the device as connected from info.reachable", () => {
             const common = t.object(DEVICE)?.common as ioBroker.DeviceCommon | undefined;
             assert.deepEqual(common?.statusStates, { onlineId: `${t.port.namespace}.${DEVICE}.info.reachable` });
@@ -270,6 +283,17 @@ describe("ApplianceManager reachability and polling", () => {
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, true);
         assert.equal(t.state("info.connection")?.val, true);
+    });
+
+    it("corrects the role of status.remaining created by an earlier version", async () => {
+        await t.port.setObjectNotExistsAsync(`${DEVICE}.status.remaining`, {
+            type: "state",
+            common: { name: "Remaining", type: "number", role: "value.timer", unit: "min", read: true, write: false },
+            native: {},
+        });
+        await startManager();
+        assert.equal(t.object(`${DEVICE}.status.remaining`)?.common.role, "value.interval");
+        assert.equal(t.object(`${DEVICE}.status.remaining`)?.common.unit, "min");
     });
 
     it("adds the connected flag to a device created by an earlier version", async () => {

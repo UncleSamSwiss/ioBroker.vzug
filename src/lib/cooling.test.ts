@@ -314,7 +314,15 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
             );
             assert.deepEqual(
                 { ...common("zones.freezer1.superFreezeRemaining"), name: undefined },
-                { name: undefined, type: "number", role: "value.timer", unit: "min", min: 0, read: true, write: false },
+                {
+                    name: undefined,
+                    type: "number",
+                    role: "value.interval",
+                    unit: "min",
+                    min: 0,
+                    read: true,
+                    write: false,
+                },
             );
             assert.equal(
                 (common("zones.fridge1.superCoolDuration").name as Record<string, string>).en,

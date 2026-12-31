@@ -62,7 +62,7 @@ export const STATUS_CHANNEL = {
         remaining: {
             name: TEXTS.remaining,
             type: "number",
-            role: "value.timer",
+            role: "value.interval",
             unit: "min",
             min: 0,
             read: true,

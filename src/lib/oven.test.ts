@@ -100,12 +100,29 @@ describe("ApplianceManager with a CombairSteamer V6000 (oven and steamer)", () =
             assert.deepEqual(shape(`${zone}.remaining`), {
                 name: undefined,
                 type: "number",
-                role: "value.timer",
+                role: "value.interval",
                 unit: "min",
                 min: 0,
                 read: true,
                 write: false,
             });
+        });
+
+        it("corrects the role of a Zone's remaining time created by an earlier version", async () => {
+            await t.port.setObjectNotExistsAsync(`${DEVICE}.zones.cookingChamber1.remaining`, {
+                type: "state",
+                common: {
+                    name: "Remaining",
+                    type: "number",
+                    role: "value.timer",
+                    unit: "min",
+                    read: true,
+                    write: false,
+                },
+                native: {},
+            });
+            await start();
+            assert.equal(common("zones.cookingChamber1.remaining").role, "value.interval");
         });
 
         it("shows the values of an idle cooking chamber", async () => {

@@ -277,6 +277,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 
 - (UncleSamSwiss) Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with "Expected "}" but found ..."
 - (UncleSamSwiss) Each device shows in admin whether its appliance is connected (`info.reachable`)
+- (UncleSamSwiss) Remaining times (`status.remaining`, `zones.*.remaining`, SuperCool/SuperFreeze/PartyCooling time left) are shown in admin as minutes instead of a date
 
 ### 0.1.1 (2026-12-31)
 

@@ -555,7 +555,13 @@ export class ApplianceSync {
         });
         for (const [id, common] of Object.entries(channel.states)) {
             if (include(id)) {
-                await this.port.setObjectNotExistsAsync(`${channelId}.${id}`, { type: "state", common, native: {} });
+                const stateId = `${channelId}.${id}`;
+                await this.port.setObjectNotExistsAsync(stateId, { type: "state", common, native: {} });
+                // a role corrected in a later version also reaches objects created before
+                const existing = await this.port.getObjectAsync(stateId);
+                if (existing && existing.common.role !== common.role) {
+                    await this.port.extendObjectAsync(stateId, { common: { role: common.role } });
+                }
             }
         }
     }
