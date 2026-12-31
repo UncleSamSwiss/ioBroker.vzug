@@ -1,4 +1,4 @@
-const path = require("path");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const { tests } = require("@iobroker/testing");
 const { FakeAppliance } = require("./lib/fake-appliance.ts");
