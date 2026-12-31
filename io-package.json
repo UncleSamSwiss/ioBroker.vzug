@@ -58,7 +58,7 @@
         "tier": 3,
         "mode": "daemon",
         "type": "household",
-        "compact": true,
+        "compact": false,
         "messagebox": true,
         "supportedMessages": {
             "custom": true,
@@ -72,7 +72,7 @@
         },
         "dependencies": [
             {
-                "js-controller": ">=6.0.11"
+                "js-controller": ">=7.0.7"
             }
         ],
         "globalDependencies": [
