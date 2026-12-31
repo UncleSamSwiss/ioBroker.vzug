@@ -272,7 +272,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.1.3 (2026-12-31)
 
 - (UncleSamSwiss) Releases are published to npm with Node.js 24, as the ioBroker repository checker requires
 

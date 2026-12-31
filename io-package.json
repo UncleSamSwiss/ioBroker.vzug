@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vzug",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "news": {
+      "0.1.3": {
+        "en": "Releases are published to npm with Node.js 24, as the ioBroker repository checker requires",
+        "de": "Releases werden mit Node.js 24 auf npm veröffentlicht, wie es der ioBroker Repository-Checker verlangt",
+        "ru": "Релизы публикуются в npm вместе с Node.js 24, как того требует средство проверки репозитория ioBroker",
+        "pt": "As versões são publicadas no npm com o Node.js 24, conforme exigido pelo verificador de repositórios do ioBroker",
+        "nl": "De releases worden op npm gepubliceerd met Node.js 24, zoals de ioBroker repository checker vereist",
+        "fr": "Les versions sont publiées sur npm avec Node.js 24, comme l'exige le vérificateur de dépôt ioBroker",
+        "it": "Le release vengono pubblicate su npm con Node.js 24, come richiesto dal controllo dei repository di ioBroker",
+        "es": "Las versiones se publican en npm con Node.js 24, como exige el comprobador de repositorios de ioBroker",
+        "pl": "Wydania są publikowane w npm z Node.js 24, czego wymaga narzędzie sprawdzające repozytorium ioBroker",
+        "uk": "Випуски публікуються в npm за допомогою Node.js 24, як вимагає перевірка сховища ioBroker",
+        "zh-cn": "按照 ioBroker 存储库检查器的要求，版本使用 Node.js 24 发布到 npm"
+      },
       "0.1.2": {
         "en": "Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with \"Expected \"}\" but found ...\"\nEach device shows in admin whether its appliance is connected (`info.reachable`)\nRemaining times (`status.remaining`, `zones.*.remaining`, SuperCool/SuperFreeze/PartyCooling time left) are shown in admin as minutes instead of a date",
         "de": "Benötigt js-controller 8.0.2 oder neuer: Ältere js-controller können den Adapter nicht laden und stoppten ihn mit \"Expected \"}\" but found ...\"\nJedes Gerät zeigt im Admin, ob es verbunden ist (`info.reachable`)\nRestzeiten (`status.remaining`, `zones.*.remaining`, Restzeit von SuperCool/SuperFreeze/PartyCooling) werden im Admin als Minuten statt als Datum angezeigt",
