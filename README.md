@@ -17,6 +17,8 @@ Connects V-ZUG household appliances on your local network to ioBroker. The adapt
 
 Tested with an AdoraWash V4000 and an AdoraDish V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
 
+The adapter needs js-controller 8.0.2 or newer.
+
 V-ZUG is a trademark of V-ZUG AG. This adapter is not made, endorsed or supported by V-ZUG.
 
 ## Configuration
@@ -270,6 +272,11 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (UncleSamSwiss) Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with "Expected "}" but found ..."
+
 ### 0.1.1 (2026-12-31)
 
 - (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay
