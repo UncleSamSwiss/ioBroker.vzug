@@ -1,0 +1,1 @@
+[{"id":50,"name":"Eco","status":"selected","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":21300},"energySaving":{"set":false,"options":[true,false]},"optiStart":{"set":false},"partialload":{"set":false,"options":[true,false]},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]}}]

@@ -17,7 +17,8 @@ export type Component = "ai" | "hh";
  * Why a request failed:
  * - `unreachable`: no answer (network error, timeout, closed client)
  * - `authFailed`: the Appliance rejected the login (HTTP 401)
- * - `refused`: the Appliance doesn't know or doesn't allow the command now (HTTP 404, e.g. in Standby)
+ * - `refused`: the Appliance doesn't know or doesn't allow the command now (HTTP 404, e.g. in Standby, or HTTP 403,
+ *   e.g. a dishwasher that gets a program while its display is off)
  * - `busy`: the Appliance answers, but this component is temporarily unavailable (HTTP 503, e.g.
  *   `{"error":{"code":503.01,"message":"HHG temporarily unavailable."}}` from `hh` while a firmware update is
  *   installed)
@@ -351,6 +352,13 @@ export class ApplianceClient {
         const errorCode = parseErrorCode(body);
         if (response.status === 404 || errorCode === 404) {
             throw new ApplianceError("refused", `${command}: refused by the Appliance (404)`, 404);
+        }
+        if (response.status === 403 || (errorCode !== undefined && Math.floor(errorCode) === 403)) {
+            throw new ApplianceError(
+                "refused",
+                `${command}: refused by the Appliance (${errorCode ?? 403})`,
+                errorCode ?? 403,
+            );
         }
         if (response.status === 503 || (errorCode !== undefined && Math.floor(errorCode) === 503)) {
             throw new ApplianceError(

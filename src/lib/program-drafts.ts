@@ -21,6 +21,9 @@ export interface DraftParameter {
 /** The start delay of a dishwasher (seconds); sent only when it is not 0. */
 const START_DELAY_KEY = "starttime";
 
+/** OptiStart of a dishwasher: only accepted together with a start delay (HTTP 403 otherwise). */
+const OPTISTART_KEY = "optiStart";
+
 /** Keys appliances before hh API 1.5 accept in `setProgram`, one per request, in this order (like the V-ZUG app). */
 const LEGACY_PROGRAM_KEYS = ["id", "duration", "temp", "templevel", "probetemp", "mw", "mwlevel"];
 
@@ -128,15 +131,17 @@ export function validDraftValue(parameter: DraftParameter, value: unknown): Draf
 
 /**
  * Returns the `setProgram` object for a Program with its draft values: `{"id":50,"rinsePlus":true,…}`.
- * The start delay is only sent when it is not 0.
+ * The start delay is only sent when it is not 0, OptiStart only with a start delay (a real AdoraDish V4000
+ * refuses `optiStart` without one with HTTP 403, even `false`).
  *
  * @param programId - Program ID
  * @param values - Parameter key → draft value
  */
 export function programCommand(programId: number, values: Record<string, DraftValue>): Record<string, unknown> {
     const command: Record<string, unknown> = { id: programId };
+    const hasStartDelay = Boolean(values[START_DELAY_KEY]);
     for (const [key, value] of Object.entries(values)) {
-        if (key === START_DELAY_KEY && !value) {
+        if ((key === START_DELAY_KEY || key === OPTISTART_KEY) && !hasStartDelay) {
             continue;
         }
         command[key] = value;

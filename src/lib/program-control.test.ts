@@ -426,8 +426,47 @@ describe("Program control on an AdoraDish V4000 (recorded)", () => {
         await manager.handleStateChange(send.id, send.state);
         assert.deepEqual(
             fake.writes.map(w => JSON.parse(w.value ?? "")),
-            [{ id: 86, energySaving: false, optiStart: false, partialload: false, rinsePlus: true, dryPlus: false }],
+            // no optiStart without a start delay: the real Appliance refuses it with HTTP 403 (403.02)
+            [{ id: 86, energySaving: false, partialload: false, rinsePlus: true, dryPlus: false }],
         );
+    });
+
+    it("sends OptiStart together with a start delay", async () => {
+        for (const [key, val] of [
+            ["starttime", 3600],
+            ["optiStart", true],
+        ] as const) {
+            const change = await t.userWrites(`${V4000_DEVICE}.program.50.${key}`, val);
+            await manager.handleStateChange(change.id, change.state);
+        }
+        fake.clearRequests();
+        const send = await t.userWrites(`${V4000_DEVICE}.program.50.send`, true);
+        await manager.handleStateChange(send.id, send.state);
+        const command = JSON.parse(fake.writes[0]?.value ?? "");
+        assert.equal(command.starttime, 3600);
+        assert.equal(command.optiStart, true);
+    });
+
+    it("shows a sent program that waits to be started as selected, not as running", async () => {
+        fake.setScenario("selected");
+        const send = await t.userWrites(`${V4000_DEVICE}.program.50.send`, true);
+        await manager.handleStateChange(send.id, send.state);
+        assert.equal(t.state(`${V4000_DEVICE}.status.selectedProgram`)?.val, 50);
+        assert.equal(t.state(`${V4000_DEVICE}.status.state`)?.val, "idle");
+        assert.ok(!t.logs.some(l => l.level === "warn"), "no warning");
+        // another program can be sent while one is selected
+        fake.clearRequests();
+        const other = await t.userWrites(`${V4000_DEVICE}.program.51.send`, true);
+        await manager.handleStateChange(other.id, other.state);
+        assert.equal(JSON.parse(fake.writes[0]?.value ?? "").id, 51);
+    });
+
+    it("explains a program the Appliance refuses with HTTP 403 (display off)", async () => {
+        fake.failNext("hh", "setProgram", { status: 403, body: '{"error":{"code":403.02}}' });
+        const send = await t.userWrites(`${V4000_DEVICE}.program.50.send`, true);
+        await manager.handleStateChange(send.id, send.state);
+        assert.ok(t.logs.some(l => l.level === "warn" && l.message.includes("display is on")));
+        assert.equal(t.state(`${V4000_DEVICE}.program.50.send`)?.ack, true);
     });
 });
 

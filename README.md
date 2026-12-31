@@ -15,7 +15,7 @@
 
 Connects V-ZUG household appliances on your local network to ioBroker. The adapter talks directly to the appliances over their local HTTP interface; no cloud account is needed. It is modelled on the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug).
 
-Tested with an AdoraWash V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
+Tested with an AdoraWash V4000 and an AdoraDish V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
 
 V-ZUG is a trademark of V-ZUG AG. This adapter is not made, endorsed or supported by V-ZUG.
 
@@ -89,7 +89,7 @@ Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its I
 | `eco.energyLastMonth`       | number  | Energy of the last month (kWh), only where the appliance reports it                           |
 | `eco.energyLastYear`        | number  | Energy of the last year (kWh), only where the appliance reports it                            |
 
-`status.state` changes to `finished` when the remaining time reaches zero, even though the appliance still reports the program (for example while a washer loosens the laundry until the door is opened). Use it in scripts to get notified when a program is done.
+`status.state` changes to `finished` when the remaining time reaches zero, even though the appliance still reports the program (for example while a washer loosens the laundry until the door is opened). Use it in scripts to get notified when a program is done. A program that was only sent to the appliance and waits to be started is not running: `status.state` stays `idle`, and `status.selectedProgram` shows it.
 
 `info.connection` of the instance is `true` only while every configured appliance is reachable. An unreachable appliance keeps its last values; the problem is logged once (not on every poll), and the reconnection is logged as info.
 
@@ -216,7 +216,9 @@ Dishwashers, ovens, steamers and other appliances that accept programs over the 
 | `program.command`          | string  | JSON sent to `setProgram` as it is, e.g. `{"id":50,"dryPlus":true}`; confirmed with the appliance's answer          |
 | `status.selectedProgram`   | number  | ID of the program the appliance has received and waits to start (`null` when none)                                  |
 
-The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0. After **send**, the appliance waits for you to start the program at the appliance.
+The draft parameters are prefilled with the appliance's defaults and have the appliance's min, max and options. Your changes are kept across refreshes and restarts; when the appliance reports a new range, values outside it are clamped. The start delay is in seconds and is only sent when it is not 0; OptiStart is only sent together with a start delay, because the appliance refuses it otherwise. After **send**, the appliance waits for you to start the program at the appliance.
+
+A dishwasher only takes a program while it is awake (display on, e.g. with the door open); in standby it refuses it, and the adapter logs a warning. An AdoraDish V4000 also forgets a sent program after about 30 seconds if nobody starts it; `status.selectedProgram` then goes back to empty at the next poll.
 
 #### Remote start
 
@@ -255,7 +257,7 @@ The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer
 - OptiDos (`optidos.*`) is built from the Home Assistant integration's code and made-up data only and not yet tested on a real washer with OptiDos. If your washer has OptiDos, please report whether its states are right in a GitHub issue, with the output of the diagnostics button.
 - Hobs (power level and pan detection per cooking zone) are built only from the data of the Home Assistant integration and have not been tested with a real appliance yet. If you own a V-ZUG hob that the V-ZUG app reaches on the network, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
 - Ovens and steamers (cooking chamber values, light, kitchen timer, warming drawer, stop per zone, programs with temperature and duration) are built from an idle recording of a CombairSteamer V6000 in the Home Assistant integration; running programs, the timer, the warming drawer and all program details are made up from the integration's tests (see `test/fixtures/hass-vzug/combairsteamer-v6000/README.md`) and have not been tested with a real appliance yet. If you own a V-ZUG oven or steamer, please check whether it works and report it in a GitHub issue, with the output of the diagnostics button.
-- Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
+- Program control (dishwashers) was tested with a real AdoraDish V4000: the program folders and their draft parameters, **send** (also of a second program while one is selected), `status.selectedProgram`, **stop** and the JSON command `program.command`, as well as changing a User setting and reading Eco info, firmware, diagnostics and system health. Other dishwashers are built from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); if you own one, please report what works and what does not in a GitHub issue.
 - Remote start (`program.<id>.start`) is built only from the Home Assistant integration, whose start is experimental, and has not been tested on a real appliance yet. If you allow it, please report in a GitHub issue whether your appliance starts or refuses, with the output of the diagnostics button.
 
 ## Special thanks
@@ -289,6 +291,9 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 - (UncleSamSwiss) Added the message "getHealth": the system health of admin shows rejected logins, a V-ZUG-Home mode that refuses commands, errors on the display and available firmware updates (common.supportedMessages.health)
 - (UncleSamSwiss) Added the message "help": a description of all messages and the main states for AI agents (e.g. pi-agent), and common.supportedMessages.help
 - (UncleSamSwiss) Remote start: an option per appliance (off by default) adds a start button to each program that sends and starts it; never for hobs
+- (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay
+- (UncleSamSwiss) A program that was sent and waits to be started is shown as `idle` (not `running`) and no longer blocks sending another program
+- (UncleSamSwiss) An appliance that refuses a command with HTTP 403 (e.g. a dishwasher in standby) gets the same warning with a hint as a refusal in standby
 
 ## License
 

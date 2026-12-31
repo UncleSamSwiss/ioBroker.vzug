@@ -42,6 +42,19 @@ describe("Program drafts", () => {
         assert.deepEqual(programCommand(86, { starttime: 7200 }), { id: 86, starttime: 7200 });
     });
 
+    it("sends OptiStart only with a start delay", () => {
+        assert.deepEqual(programCommand(50, { starttime: 0, optiStart: true, rinsePlus: false }), {
+            id: 50,
+            rinsePlus: false,
+        });
+        assert.deepEqual(programCommand(50, { optiStart: false }), { id: 50 });
+        assert.deepEqual(programCommand(50, { starttime: 3600, optiStart: false }), {
+            id: 50,
+            starttime: 3600,
+            optiStart: false,
+        });
+    });
+
     it("sends the whole object from hh API 1.5 on", () => {
         const command = { id: 4, temp: 180, duration: 3600, light: true };
         assert.deepEqual(setProgramRequests(command, "1.5.0"), [command]);
