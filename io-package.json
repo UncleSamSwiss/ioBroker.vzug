@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "vzug",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "news": {
+      "0.1.4": {
+        "en": "Settings and program options with a list of text values use the role `text`, and numeric program options the role `level`, as the ioBroker object structure check requires",
+        "de": "Einstellungen und Programmoptionen mit einer Liste von Textwerten verwenden die Rolle `text`, numerische Programmoptionen die Rolle `level`, wie es die ioBroker-Objektstrukturprüfung verlangt",
+        "ru": "Настройки и параметры программ со списком текстовых значений используют роль `text`, а числовые параметры программ — роль `level`, как требует проверка структуры объектов ioBroker",
+        "pt": "Configurações e opções de programa com uma lista de valores de texto usam a função `text`, e as opções numéricas de programa a função `level`, como exige a verificação da estrutura de objetos do ioBroker",
+        "nl": "Instellingen en programma-opties met een lijst van tekstwaarden gebruiken de rol `text`, numerieke programma-opties de rol `level`, zoals de ioBroker-objectstructuurcontrole vereist",
+        "fr": "Les paramètres et options de programme avec une liste de valeurs textuelles utilisent le rôle `text`, et les options de programme numériques le rôle `level`, comme l’exige la vérification de la structure des objets d’ioBroker",
+        "it": "Le impostazioni e le opzioni dei programmi con un elenco di valori testuali usano il ruolo `text`, quelle numeriche il ruolo `level`, come richiesto dal controllo della struttura degli oggetti di ioBroker",
+        "es": "Los ajustes y las opciones de programa con una lista de valores de texto usan el rol `text`, y las opciones de programa numéricas el rol `level`, como exige la comprobación de la estructura de objetos de ioBroker",
+        "pl": "Ustawienia i opcje programów z listą wartości tekstowych używają roli `text`, a liczbowe opcje programów roli `level`, zgodnie z wymaganiami kontroli struktury obiektów ioBroker",
+        "uk": "Налаштування та параметри програм зі списком текстових значень використовують роль `text`, а числові параметри програм — роль `level`, як вимагає перевірка структури об’єктів ioBroker",
+        "zh-cn": "按照 ioBroker 对象结构检查的要求，带有文本值列表的设置和程序选项使用角色 `text`，数值程序选项使用角色 `level`"
+      },
       "0.1.3": {
         "en": "Releases are published to npm with Node.js 24, as the ioBroker repository checker requires",
         "de": "Releases werden mit Node.js 24 auf npm veröffentlicht, wie es der ioBroker Repository-Checker verlangt",

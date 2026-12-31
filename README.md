@@ -272,7 +272,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.1.4 (2026-12-31)
 
 - (UncleSamSwiss) Settings and program options with a list of text values use the role `text`, and numeric program options the role `level`, as the ioBroker object structure check requires
 

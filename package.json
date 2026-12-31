@@ -1,6 +1,6 @@
 {
   "name": "iobroker.vzug",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Local integration of V-ZUG home appliances (washing machines, dryers, dishwashers, ovens, etc.)",
   "author": {
     "name": "UncleSamSwiss",
