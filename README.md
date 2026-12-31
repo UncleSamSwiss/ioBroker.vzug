@@ -272,6 +272,10 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (UncleSamSwiss) Releases are published to npm with Node.js 24, as the ioBroker repository checker requires
+
 ### 0.1.2 (2026-12-31)
 
 - (UncleSamSwiss) Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with "Expected "}" but found ..."
