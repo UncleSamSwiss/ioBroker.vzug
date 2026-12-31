@@ -34,8 +34,8 @@ export interface DynamicChannel {
     states: Record<string, DynamicState>;
 }
 
-/** The parts of `common` that follow the Appliance. */
-const DYNAMIC_KEYS = ["unit", "min", "max", "step"] as const;
+/** The parts of `common` that follow the Appliance, and the role, so a corrected role reaches existing objects. */
+const DYNAMIC_KEYS = ["unit", "min", "max", "step", "role"] as const;
 
 /** Keeps one group of dynamic channels of a device in sync. */
 export class DynamicObjects {

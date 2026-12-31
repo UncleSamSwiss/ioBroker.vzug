@@ -17,6 +17,8 @@ Connects V-ZUG household appliances on your local network to ioBroker. The adapt
 
 Tested with an AdoraWash V4000 and an AdoraDish V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
 
+The adapter needs js-controller 8.0.2 or newer.
+
 V-ZUG is a trademark of V-ZUG AG. This adapter is not made, endorsed or supported by V-ZUG.
 
 ## Configuration
@@ -57,7 +59,7 @@ The next poll starts only after the current one has finished, so polls never ove
 
 ## States
 
-Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything.
+Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything. Admin shows the device as connected or not from its `info.reachable` state.
 
 | State                       | Type    | Description                                                                                   |
 | --------------------------- | ------- | --------------------------------------------------------------------------------------------- |
@@ -270,6 +272,13 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (UncleSamSwiss) Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with "Expected "}" but found ..."
+- (UncleSamSwiss) Each device shows in admin whether its appliance is connected (`info.reachable`)
+- (UncleSamSwiss) Remaining times (`status.remaining`, `zones.*.remaining`, SuperCool/SuperFreeze/PartyCooling time left) are shown in admin as minutes instead of a date
+
 ### 0.1.1 (2026-12-31)
 
 - (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay

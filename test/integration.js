@@ -42,6 +42,7 @@ tests.integration(path.join(__dirname, ".."), {
                 const device = await harness.objects.getObjectAsync("vzug.0.12345_678901");
                 assert.equal(device?.type, "device");
                 assert.equal(device?.common.name, "AdoraWash V4000");
+                assert.deepEqual(device?.common.statusStates, { onlineId: "vzug.0.12345_678901.info.reachable" });
 
                 const state = await harness.states.getStateAsync("vzug.0.12345_678901.status.state");
                 assert.equal(state?.val, "running");
@@ -51,6 +52,10 @@ tests.integration(path.join(__dirname, ".."), {
                 assert.equal(waterTotal?.val, 3880.4);
                 const waterTotalObject = await harness.objects.getObjectAsync("vzug.0.12345_678901.eco.waterTotal");
                 assert.equal(waterTotalObject?.common.unit, "l");
+
+                // admin shows value.time* roles (also value.timer) as a date
+                const remaining = await harness.objects.getObjectAsync("vzug.0.12345_678901.status.remaining");
+                assert.equal(remaining?.common.role, "value.interval");
 
                 const firmware = await harness.states.getStateAsync("vzug.0.12345_678901.firmware.aiVersion");
                 assert.equal(firmware?.val, "1052633-R20");

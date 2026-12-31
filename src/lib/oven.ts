@@ -84,7 +84,7 @@ function programStates(entry: ProgramEntry): Record<string, DynamicState> {
             common: {
                 name: OVEN_TEXTS.remaining,
                 type: "number",
-                role: "value.timer",
+                role: "value.interval",
                 unit: "min",
                 min: 0,
                 read: true,

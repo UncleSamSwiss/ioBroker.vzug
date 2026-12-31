@@ -519,12 +519,15 @@ export class ApplianceSync {
             throw new ApplianceError("invalidAnswer", "The Appliance reports no serial number");
         }
         const name = meta.description || meta.model || meta.serial;
+        // admin shows the device as connected or not from this state
+        const statusStates = { onlineId: `${this.port.namespace}.${deviceId}.info.reachable` };
         await this.port.setObjectNotExistsAsync(deviceId, {
             type: "device",
-            common: { name },
+            common: { name, statusStates },
             native: { host: this.host },
         });
-        await this.port.extendObjectAsync(deviceId, { common: { name }, native: { host: this.host } });
+        // also for devices created by an earlier version
+        await this.port.extendObjectAsync(deviceId, { common: { name, statusStates }, native: { host: this.host } });
         await this.createChannel(deviceId, INFO_CHANNEL);
         await this.createChannel(deviceId, STATUS_CHANNEL, id => !WASHER_ONLY.includes(id) || meta.type === "WA");
         this.info = new ApplianceInfo(this.port, this.client, deviceId, meta);
@@ -552,7 +555,13 @@ export class ApplianceSync {
         });
         for (const [id, common] of Object.entries(channel.states)) {
             if (include(id)) {
-                await this.port.setObjectNotExistsAsync(`${channelId}.${id}`, { type: "state", common, native: {} });
+                const stateId = `${channelId}.${id}`;
+                await this.port.setObjectNotExistsAsync(stateId, { type: "state", common, native: {} });
+                // a role corrected in a later version also reaches objects created before
+                const existing = await this.port.getObjectAsync(stateId);
+                if (existing && existing.common.role !== common.role) {
+                    await this.port.extendObjectAsync(stateId, { common: { role: common.role } });
+                }
             }
         }
     }

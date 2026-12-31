@@ -127,7 +127,7 @@ function timedFunction(
             common: {
                 name: fill(ZONE_TEMPLATES.timeLeft, name),
                 type: "number",
-                role: "value.timer",
+                role: "value.interval",
                 unit: "min",
                 min: 0,
                 read: true,
