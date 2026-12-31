@@ -54,4 +54,14 @@ describe("ApplianceClient", () => {
             assert.equal(sent(command), 1);
         });
     }
+
+    it("treats HTTP 403 as refused and sends the write only once", async () => {
+        // recorded: an AdoraDish V4000 answers setProgram while its display is off with this
+        fake.failNext("hh", "setProgram", { status: 403, body: '{"error":{"code":403.02}}' });
+        await assert.rejects(
+            client.commandText("hh", "setProgram", { value: '{"id":50}' }),
+            (e: unknown) => e instanceof ApplianceError && e.kind === "refused" && e.code === 403.02,
+        );
+        assert.equal(sent("setProgram"), 1);
+    });
 });

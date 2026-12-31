@@ -36,6 +36,8 @@ export function parseRemainingMinutes(end: string): number | null {
 /**
  * Derives the program status. The Appliance reports `Inactive: "false"` and program status `active` both
  * while a program runs and while it keeps a Finished program; the remaining time 0 (end `0h00`) tells them apart.
+ * A Program that was only sent and waits to be started (program status `selected`) also has `Inactive: "false"`:
+ * it counts as idle.
  *
  * @param device - Answer of `ai getDeviceStatus`
  * @param programs - Answer of `hh getProgram`
@@ -44,7 +46,7 @@ export function deriveProgramStatus(device: AiDeviceStatus, programs: ProgramEnt
     const program = programs.find(p => p.zone === undefined) ?? programs[0];
     const addWash = flag(program?.addWash);
     const hygiene = flag(program?.hygiene);
-    if (device.Inactive === "true") {
+    if (device.Inactive === "true" || program?.status === "selected") {
         return { state: "idle", program: "", statusText: "", remainingMinutes: null, addWash, hygiene };
     }
     let remainingMinutes = parseRemainingMinutes(device.ProgramEnd.End);

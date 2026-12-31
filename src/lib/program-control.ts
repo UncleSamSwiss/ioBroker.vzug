@@ -433,7 +433,7 @@ export class ProgramControl {
         } catch (e) {
             const hint =
                 e instanceof ApplianceError && e.kind === "refused"
-                    ? "the Appliance refused it. Check that V-ZUG-Home mode allows control and the Appliance is switched on."
+                    ? "the Appliance refused it. Check that V-ZUG-Home mode allows control and the Appliance is switched on (a dishwasher only accepts a program while its display is on, e.g. with the door open)."
                     : errorText(e);
             this.port.log.warn(`${action} failed: ${hint}`);
             return false;
