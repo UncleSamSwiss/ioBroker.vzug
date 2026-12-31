@@ -47,13 +47,15 @@ The diagnostics only read from the appliance; they never change anything. Serial
 
 ### Polling intervals
 
-| Setting         | Default    | Minimum    | Used when                                 |
-| --------------- | ---------- | ---------- | ----------------------------------------- |
-| Program running | 30 seconds | 10 seconds | a program is running or finished          |
-| Idle            | 60 seconds | 10 seconds | no program is running                     |
-| Unreachable     | 5 minutes  | 1 minute   | the appliance didn't answer the last time |
-| User settings   | 60 minutes | 5 minutes  | reading the user settings                 |
-| Firmware        | 6 hours    | 1 hour     | checking the firmware and its updates     |
+| Setting         | Default    | Minimum    | Maximum               | Used when                                 |
+| --------------- | ---------- | ---------- | --------------------- | ----------------------------------------- |
+| Program running | 30 seconds | 10 seconds | 3600 seconds (1 hour) | a program is running or finished          |
+| Idle            | 60 seconds | 10 seconds | 3600 seconds (1 hour) | no program is running                     |
+| Unreachable     | 5 minutes  | 1 minute   | 1440 minutes (1 day)  | the appliance didn't answer the last time |
+| User settings   | 60 minutes | 5 minutes  | 1440 minutes (1 day)  | reading the user settings                 |
+| Firmware        | 6 hours    | 1 hour     | 168 hours (1 week)    | checking the firmware and its updates     |
+
+A value outside these limits is raised to the minimum or reduced to the maximum.
 
 The next poll starts only after the current one has finished, so polls never overlap. A request that fails is retried once before the appliance counts as unreachable.
 
@@ -277,6 +279,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 
 - (UncleSamSwiss) A scheduled poll that fails (e.g. when a state can't be written) no longer crashes the adapter; the error is logged once and polling continues
 - (UncleSamSwiss) New state `info.unreachable` (role `indicator.maintenance.unreach`), the inverse of `info.reachable`, so the type detector recognizes the devices
+- (UncleSamSwiss) The polling intervals have a maximum (see the table under "Polling intervals"); a larger value no longer makes the adapter poll the appliance every millisecond
 
 ### 0.1.4 (2026-12-31)
 
