@@ -1,0 +1,4 @@
+{
+    "extends": "running",
+    "note": "Made up: a program is running (isUpdatePossible false) while a firmware update for the HHG component is available"
+}

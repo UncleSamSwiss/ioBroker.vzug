@@ -59,6 +59,12 @@
         "mode": "daemon",
         "type": "household",
         "compact": true,
+        "messagebox": true,
+        "supportedMessages": {
+            "custom": true,
+            "help": true,
+            "health": true
+        },
         "connectionType": "local",
         "dataSource": "poll",
         "adminUI": {
@@ -75,7 +81,15 @@
             }
         ]
     },
-    "native": {},
+    "native": {
+        "appliances": [],
+        "intervalRunning": 30,
+        "intervalIdle": 60,
+        "intervalUnreachable": 5,
+        "intervalSettings": 60,
+        "intervalFirmware": 6
+    },
+    "protectedNative": ["appliances"],
     "objects": [],
     "instanceObjects": [
         {

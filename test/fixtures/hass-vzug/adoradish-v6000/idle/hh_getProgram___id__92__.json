@@ -1,0 +1,1 @@
+[{"id":92,"name":"Spielzeug","status":"idle","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":6600},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]}}]

@@ -1,0 +1,1 @@
+[{"id":53,"name":"Sprint","status":"idle","starttime":{"min":0,"max":86400,"step":600},"duration":{"set":1800},"rinsePlus":{"set":false,"options":[true,false]},"dryPlus":{"set":false,"options":[true,false]}}]

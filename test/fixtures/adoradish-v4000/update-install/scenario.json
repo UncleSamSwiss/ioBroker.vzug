@@ -1,0 +1,5 @@
+{
+    "extends": "update-download",
+    "unavailable": ["hh"],
+    "note": "Recorded (real HHG update, anonymized): the HHG update is being installed; every hh request is answered with HTTP 503 {\"error\":{\"code\":503.01,\"message\":\"HHG temporarily unavailable.\"}} while ai answers"
+}

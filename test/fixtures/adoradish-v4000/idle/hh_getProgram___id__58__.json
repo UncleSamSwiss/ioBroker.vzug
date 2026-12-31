@@ -1,0 +1,1 @@
+[{"id":58,"name":"Fondue/Raclette","status":"idle","starttime":{"min":0,"max":86400,"step":600},"energySaving":{"options":[true,false]},"optiStart":{"options":[true,false]},"partialload":{"options":[true,false]},"rinsePlus":{"options":[true,false]},"dryPlus":{"options":[true,false]},"stepIds":[80,81,80,79,78,78,74,72,71,70]}]

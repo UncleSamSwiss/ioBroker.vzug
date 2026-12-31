@@ -1,0 +1,1 @@
+{"status":"running","progress":{"download":49,"installation":0},"isAIUpdateAvailable":false,"isHHGUpdateAvailable":true,"isSynced":true,"components":[{"name":"AI","running":false,"available":false,"required":false,"progress":{"download":0,"installation":0}},{"name":"HHG","running":true,"available":true,"required":false,"progress":{"download":49,"installation":0}}]}

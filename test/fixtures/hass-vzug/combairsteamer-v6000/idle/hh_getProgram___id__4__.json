@@ -1,0 +1,1 @@
+[{"id":4,"status":"idle","zone":"cookingChamber1","temp":{"set":180,"min":30,"max":250,"step":5},"duration":{"set":3600,"min":60,"max":86340,"step":60},"preheat":{"set":false,"options":[true,false]}}]

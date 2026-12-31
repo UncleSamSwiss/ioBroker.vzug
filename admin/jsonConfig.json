@@ -1,5 +1,188 @@
 {
     "i18n": true,
     "type": "panel",
-    "items": {}
+    "items": {
+        "appliancesHeader": {
+            "type": "header",
+            "text": "Appliances",
+            "size": 3,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "searchAppliances": {
+            "type": "sendTo",
+            "command": "searchAppliances",
+            "jsonData": "{\"appliances\": ${JSON.stringify(data.appliances || [])}}",
+            "useNative": true,
+            "label": "Search the network",
+            "help": "Finds V-ZUG appliances in the local network and adds them to the table; save the settings afterwards",
+            "icon": "search",
+            "variant": "outlined",
+            "showProcess": true,
+            "timeout": 30000,
+            "result": {
+                "searchFound": "Found %s appliances, %s of them new in the table",
+                "searchFoundConfigured": "Found %s appliances, %s of them new in the table; already in the table: %s",
+                "searchNothingFound": "No appliance answered. Check that the appliances are switched on and in the same network, or add them by IP address."
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "appliances": {
+            "type": "table",
+            "label": "Appliances",
+            "uniqueColumns": ["host"],
+            "encryptedAttributes": ["password"],
+            "useCardFor": ["xs", "sm"],
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12,
+            "items": [
+                {
+                    "type": "text",
+                    "attr": "host",
+                    "title": "IP address or host name",
+                    "help": "Optionally with a port, e.g. 192.168.1.20:8080",
+                    "default": "",
+                    "width": "20%"
+                },
+                {
+                    "type": "text",
+                    "attr": "name",
+                    "title": "Found appliance",
+                    "help": "Model and serial number, filled in by the search",
+                    "readOnly": true,
+                    "default": "",
+                    "width": "15%"
+                },
+                {
+                    "type": "text",
+                    "attr": "username",
+                    "title": "Username",
+                    "help": "Only if the appliance requires a login",
+                    "default": "",
+                    "width": "15%"
+                },
+                {
+                    "type": "password",
+                    "attr": "password",
+                    "title": "Password",
+                    "default": "",
+                    "width": "15%"
+                },
+                {
+                    "type": "checkbox",
+                    "attr": "remoteStart",
+                    "title": "Remote start allowed",
+                    "help": "Adds a start button to every program. Read the warning below the table first.",
+                    "default": false,
+                    "width": "15%"
+                },
+                {
+                    "type": "sendTo",
+                    "attr": "_diagnostics",
+                    "command": "diagnostics",
+                    "jsonData": "{\"host\": \"${data.host}\"}",
+                    "label": "Diagnostics",
+                    "title": "Diagnostics",
+                    "help": "Collects the raw answers of the appliance (without serial number, MAC address and credentials) to report a problem. Save the settings first.",
+                    "icon": "info",
+                    "variant": "outlined",
+                    "showProcess": true,
+                    "timeout": 300000,
+                    "width": "20%"
+                }
+            ]
+        },
+        "remoteStartWarning": {
+            "type": "staticText",
+            "text": "Remote start: when it is allowed for an appliance, ioBroker, every script and everyone with access to ioBroker can start its programs while nobody is at the appliance. Only allow it if the appliance is always safe to start unattended (e.g. nothing left in or on the oven). The appliance may refuse to start. Hobs can never be started.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "intervalsHeader": {
+            "type": "header",
+            "text": "Polling intervals",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "intervalRunning": {
+            "type": "number",
+            "label": "Program running",
+            "min": 10,
+            "unit": "s",
+            "default": 30,
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalIdle": {
+            "type": "number",
+            "label": "Idle",
+            "min": 10,
+            "unit": "s",
+            "default": 60,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalUnreachable": {
+            "type": "number",
+            "label": "Unreachable",
+            "min": 1,
+            "unit": "min",
+            "default": 5,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalSettings": {
+            "type": "number",
+            "label": "User settings",
+            "min": 5,
+            "unit": "min",
+            "default": 60,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        },
+        "intervalFirmware": {
+            "type": "number",
+            "label": "Firmware",
+            "min": 1,
+            "unit": "h",
+            "default": 6,
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 4,
+            "xl": 4
+        }
+    }
 }
