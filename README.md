@@ -270,8 +270,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.1.1 (2026-12-31)
 
 - (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay
 - (UncleSamSwiss) A program that was sent and waits to be started is shown as `idle` (not `running`) and no longer blocks sending another program
