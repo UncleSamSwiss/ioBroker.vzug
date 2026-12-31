@@ -270,6 +270,13 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay
+- (UncleSamSwiss) A program that was sent and waits to be started is shown as `idle` (not `running`) and no longer blocks sending another program
+- (UncleSamSwiss) An appliance that refuses a command with HTTP 403 (e.g. a dishwasher in standby) gets the same warning with a hint as a refusal in standby
+
 ### 0.1.0 (2026-12-31)
 
 - (UncleSamSwiss) initial release
@@ -290,9 +297,6 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 - (UncleSamSwiss) Added the message "getHealth": the system health of admin shows rejected logins, a V-ZUG-Home mode that refuses commands, errors on the display and available firmware updates (common.supportedMessages.health)
 - (UncleSamSwiss) Added the message "help": a description of all messages and the main states for AI agents (e.g. pi-agent), and common.supportedMessages.help
 - (UncleSamSwiss) Remote start: an option per appliance (off by default) adds a start button to each program that sends and starts it; never for hobs
-- (UncleSamSwiss) Dishwashers: sending a program no longer fails with error 403.02, because OptiStart is only sent together with a start delay
-- (UncleSamSwiss) A program that was sent and waits to be started is shown as `idle` (not `running`) and no longer blocks sending another program
-- (UncleSamSwiss) An appliance that refuses a command with HTTP 403 (e.g. a dishwasher in standby) gets the same warning with a hint as a refusal in standby
 
 ## License
 
