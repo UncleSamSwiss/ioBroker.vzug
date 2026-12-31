@@ -1,117 +1,142 @@
 {
-    "common": {
-        "name": "vzug",
-        "version": "0.0.1",
-        "news": {
-            "0.0.1": {
-                "en": "initial release",
-                "de": "Erstveröffentlichung",
-                "ru": "Начальная версия",
-                "pt": "lançamento inicial",
-                "nl": "Eerste uitgave",
-                "fr": "Première version",
-                "it": "Versione iniziale",
-                "es": "Versión inicial",
-                "pl": "Pierwsze wydanie",
-                "uk": "Початкова версія",
-                "zh-cn": "首次出版"
-            }
-        },
-        "titleLang": {
-            "en": "V-ZUG",
-            "de": "V-ZUG",
-            "ru": "В-ЦУГ",
-            "pt": "V-ZUG",
-            "nl": "V-ZUG",
-            "fr": "V-ZUG",
-            "it": "V-ZUG",
-            "es": "V-ZUG",
-            "pl": "V-ZUG",
-            "uk": "В-ЗУГ",
-            "zh-cn": "V-ZUG"
-        },
-        "desc": {
-            "en": "Local integration of V-ZUG home appliances (washing machines, dryers, dishwashers, ovens, etc.)",
-            "de": "Lokale Integration von V-ZUG Haushaltsgeräten (Waschmaschinen, Trockner, Geschirrspüler, Backöfen etc.)",
-            "ru": "Локальная интеграция бытовой техники V-ZUG (стиральные машины, сушильные машины, посудомоечные машины, духовки и т. д.)",
-            "pt": "Integração local de eletrodomésticos V-ZUG (máquinas de lavar, secar, lavar loiça, fornos, etc.)",
-            "nl": "Lokale integratie van huishoudelijke apparaten van V-ZUG (wasmachines, drogers, vaatwassers, ovens, enz.)",
-            "fr": "Intégration locale des appareils électroménagers V-ZUG (machines à laver, sèche-linge, lave-vaisselle, fours, etc.)",
-            "it": "Integrazione locale degli elettrodomestici V-ZUG (lavatrici, asciugatrici, lavastoviglie, forni, ecc.)",
-            "es": "Integración local de electrodomésticos V-ZUG (lavadoras, secadoras, lavavajillas, hornos, etc.)",
-            "pl": "Lokalna integracja sprzętu AGD V-ZUG (pralki, suszarki, zmywarki, piekarniki itp.)",
-            "uk": "Локальна інтеграція побутової техніки V-ZUG (пральні машини, сушарки, посудомийні машини, духовки тощо)",
-            "zh-cn": "V-ZUG 家电本地集成（洗衣机、烘干机、洗碗机、烤箱等）"
-        },
-        "authors": ["UncleSamSwiss <samuel.weibel@gmail.com>"],
-        "keywords": ["vzug", "v-zug", "adorawash", "adoradry", "adoradish", "appliance", "washing machine"],
-        "licenseInformation": {
-            "type": "free",
-            "license": "MIT"
-        },
-        "platform": "Javascript/Node.js",
-        "icon": "vzug.png",
-        "enabled": true,
-        "extIcon": "https://raw.githubusercontent.com/UncleSamSwiss/ioBroker.vzug/main/admin/vzug.png",
-        "readme": "https://github.com/UncleSamSwiss/ioBroker.vzug/blob/main/README.md",
-        "loglevel": "info",
-        "tier": 3,
-        "mode": "daemon",
-        "type": "household",
-        "compact": false,
-        "messagebox": true,
-        "supportedMessages": {
-            "custom": true,
-            "help": true,
-            "health": true
-        },
-        "connectionType": "local",
-        "dataSource": "poll",
-        "adminUI": {
-            "config": "json"
-        },
-        "dependencies": [
-            {
-                "js-controller": ">=7.0.7"
-            }
-        ],
-        "globalDependencies": [
-            {
-                "admin": ">=7.6.20"
-            }
-        ]
+  "common": {
+    "name": "vzug",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "en": "initial release\nAppliances are added by IP address and show their information and program status (idle, running, finished), polled with configurable intervals\nSeveral appliances per instance, each polled on its own; devices of appliances removed from the settings are deleted at start\nAppliances show their Eco info (water and energy), the last push notification, the cloud status, the V-ZUG-Home mode and the errors on the display\nOptional username and password per Appliance for Appliances that require a login (HTTP digest authentication, password stored encrypted)\nSearch button in the settings that finds appliances on the local network and adds them to the table with model and serial number; appliances that are already configured are named in the result\nDiagnostics button per Appliance in the settings: shows the anonymized raw answers of the Appliance to paste into a GitHub issue\nUser settings of the appliance can be seen and changed, grouped like in the appliance's menu\nFirmware: installed versions, update availability and progress, buttons to check for and install updates; the appliance stays reachable while it installs an update and restarts\nFridges and wine coolers: zone temperatures, SuperCool, SuperFreeze, PartyCooling, holiday mode, Silent+, mono fridge mode, temperature unit, interior light, Sabbath mode and door openings\nOptiDos of washers: detergent and dosage of trays A and B can be seen and changed, and their fill levels are shown\nHobs: power level and pan detection of each cooking zone (read-only, no program controls)\nDiagnostics also contain the modes of fridges and wine coolers\nDishwashers (and other appliances that accept programs) get one folder per program with its draft parameters, send and reset buttons, a stop button, a JSON program command and the selected program\nOvens and steamers: cavity and food probe temperatures, probe, preheating and door per cooking zone, oven light, kitchen timer, warming drawer, stop per zone, and programs sent to the cooking chamber with temperature and duration\nAdded the message \"getHealth\": the system health of admin shows rejected logins, a V-ZUG-Home mode that refuses commands, errors on the display and available firmware updates (common.supportedMessages.health)\nAdded the message \"help\": a description of all messages and the main states for AI agents (e.g. pi-agent), and common.supportedMessages.help\nRemote start: an option per appliance (off by default) adds a start button to each program that sends and starts it; never for hobs",
+        "de": "erste Version\nGeräte werden nach IP-Adressen hinzugefügt und zeigen ihre Daten und ihren Programmstatus (inaktiv, beendet) an.\nMehrere Geräte pro Instanz, jedes für sich abgefragt; Geräte von Geräten aus den Einstellungen werden zu Beginn gelöscht\nGeräte zeigen Öko-Info (Wasser und Strom), letzte Push-Nachricht, Cloud-Status, V-ZUG-Home-Modus und Fehler im Display\nOptionaler Nutzername und Passwort pro Gerät für Geräte, die eine Anmeldung erfordern (HTTP Digest, Passwort verschlüsselt)\nSuchtaste in den Einstellungen, die Geräte im lokalen Netzwerk findet und sie mit Modell und Seriennummer zur Tabelle hinzufügt; bereits konfigurierte Geräte werden im Ergebnis benannt\nDiagnosetaste pro Gerät in den Einstellungen: zeigt anonymisierte Antworten des Geräts zum Einfügen in ein GitHub-Problem\nBenutzereinstellungen des Geräts sind gruppiert wie im Geräte-Menü sichtbar und änderbar\nFirmware: Installierte Versionen, Verfügbarkeit und Fortschritt der Updates, Tasten zum Suchen und Installieren von Updates; das Gerät ist erreichbar\nKühl- und Weinkühlschränke: Zonentemperatur, SuperCool, SuperFreeze, PartyCooling, Urlaubsmodus, Silent+, Mono-Kühlschrank, Innenbeleuchtung, Sabbatmodus und Türöffnungen\nWaschmaschinenoptionen: Waschmittel, Dosierung der Schalen A und B sind sichtbar und änderbar, Füllstand\nHerd: Leistung und Topferkennung jeder Kochzone (nur lesbar, ohne Programmsteuerung)\nDie Diagnose umfasst auch Kühl- und Weinkühlmodi\nSpülmaschinen (und andere Programme) erhalten pro Programm einen Ordner mit Entwurfsparametern, Send- und Reset-Tasten, Stopptaste, JSON-Befehl und dem ausgewählten Programm\nÖfen und Dampfgarer: Raum- und Speisetemperatur, Sonde, Vorheizen und Tür pro Kochzone, Ofenlicht, Küchentimer, Wärmeschublade, Stopp pro Zone und Programme mit Temperatur und Dauer an den Garraum gesendet\nMeldung „GetHealth“ hinzugefügt: Admin zeigt abgelehnte Logins, V-ZUG-Home-Modus, der Befehle, Fehler im Display und Firmware-Updates ablehnt (common.supportedMessages.health)\nNachricht „help“ hinzugefügt: Beschreibung aller Nachrichten und Hauptstatus für KI-Agenten (z. B. pi-agent) und common.supportedMessages.Help\nFernstart: Eine Option pro Gerät (standardmäßig aus) fügt jedem Programm einen Startknopf hinzu; nie für Herde",
+        "ru": "первоначальный релиз\nУстройства добавляются по IP-адресу и отображают информацию о них и состояние программы (простаивают, работают, завершены), а также опрашиваются с настраиваемыми интервалами\nНесколько устройств на экземпляр, каждое из которых опрашивается отдельно; устройства устройств, удаленных из настроек, удаляются при запуске\nПриборы отображают информацию об экологии (вода и энергия), последнее push-уведомление, состояние облака, режим V-ZUG-Home и ошибки на дисплее\nДополнительное имя пользователя и пароль для каждого устройства для устройств, требующих входа в систему (дайджест-аутентификация HTTP, пароль хранится в зашифрованном виде)\nКнопка поиска в настройках, которая находит устройства в локальной сети и добавляет их в таблицу с моделью и серийным номером; имена уже настроенных устройств указываются в результатах\nКнопка диагностики для каждого устройства в настройках: показывает анонимные необработанные ответы устройства для вставки в проблему GitHub\nПользовательские настройки устройства можно увидеть и изменить, сгруппировав их, как в меню устройства\nПрошивка: установленные версии, доступность и ход обновления, кнопки для проверки и установки обновлений; устройство остается доступным во время установки обновления и перезапуска\nХолодильники и холодильники для вина: зональные температуры, SuperCool, SuperFreeze, PartyCooling, праздничный режим, Silent+, режим монохромного холодильника, температурный блок, внутреннее освещение, субботний режим и дверные проемы\nOptiDoS стиральных машин: моющее средство и дозировка лотков A и B можно увидеть и изменить, а также показать уровень их заполнения\nКонфорки: определение уровня мощности и сковороды в каждой зоне приготовления (только для чтения, без программного управления)\nДиагностика также содержит режимы холодильников и охладителей вина\nПосудомоечные машины (и другие устройства, принимающие программы) получают одну папку для каждой программы с параметрами черновика, кнопками отправки и сброса, кнопкой остановки, программной командой JSON и выбранной программой\nДуховки и пароварки: датчик температуры в полостях и пищевых продуктах, датчик, предварительный нагрев и дверца в каждой зоне приготовления, освещение духовки, кухонный таймер, ящик для подогрева, ограничитель для каждой зоны и программы, отправляемые в варочную камеру с указанием температуры и продолжительности\nДобавлено сообщение «GetHealth»: состояние системы администратора показывает отклоненные логины, режим V-ZUG-Home, который отклоняет команды, ошибки на дисплее и доступные обновления прошивки (Common.supportedMessages.health)\nДобавлено сообщение «help»: описание всех сообщений и основных состояний агентов ИИ (например, pi-agent) и common.supportedMessages.help\nДистанционный запуск: опция для каждого устройства (по умолчанию выключена) добавляет кнопку запуска к каждой отправляющей и запускающей программу; для варочных панелей эта кнопка не предусмотрена",
+        "pt": "versão inicial\nOs aparelhos são adicionados por IP e mostram suas informações e status do programa (ocioso, em execução), com intervalos configuráveis\nVários aparelhos por instância, cada um pesquisado por si só; os removidos das configurações são excluídos no início\nOs aparelhos mostram informações Eco (água e energia), a última notificação push, o status da nuvem, o modo V-ZUG-home e os erros na tela\nNome de usuário e senha opcionais por aparelho para aparelhos que exigem login (HTTP digest, senha criptografada)\nBotão de busca nas configurações que localiza aparelhos na rede local e os adiciona à tabela com modelo e número de série; aparelhos já configurados são nomeados no resultado\nBotão de diagnóstico por Appliance nas configurações: mostra as respostas anônimas do Appliance para colar no GitHub\nAs configurações do usuário podem ser vistas e alteradas, agrupadas no menu\nFirmware: versões instaladas, disponibilidade e progresso da atualização, botões para verificar e instalar atualizações; o aparelho permanece acessível enquanto instala e reinicia\nGeladeiras e refrigeradores de vinho: temperatura de zona, SuperCool, SuperFreeze, PartyCooling, modo de férias, Silent+, mono, unidade de temperatura, luz interior, sábado e portas\nÓpticos de lavadoras: o detergente e a dosagem das bandejas A e B podem ser vistos e alterados\nFogões: detecção do nível de potência e panela de cada zona (só leitura, sem controle)\nO diagnóstico também contém os modos de geladeiras e refrigeradores.\nMáquinas de lavar louça (e outros aparelhos que aceitam programas) recebem uma pasta por programa com seus parâmetros de rascunho, botões de envio e reset, botão de parada, comando JSON e o programa selecionado\nFornos e vaporizadores: temperatura da cavidade e sonda de alimentos, sonda, pré-aquecimento e porta por zona, luz do forno, timer, gaveta de aquecimento e programas enviados à câmara com temperatura e duração\nAdicionada a mensagem “GetHealth”: o sistema admin mostra logins rejeitados, um modo V-ZUG-home que recusa comandos, erros na tela e atualizações de firmware disponíveis (common.supportedMessages.health)\nFoi adicionada a mensagem “help”: uma descrição de todas as mensagens e os estados principais dos agentes de IA e common.supportedMessages.help\nInício remoto: uma opção por aparelho (desligado por padrão) adiciona um botão a cada programa; nunca para fogões",
+        "nl": "eerste uitgave\nToestellen worden toegevoegd op basis van hun IP-adres en tonen hun informatie en programmastatus (inactief, actief, klaar), ondervraagd met instelbare intervallen\nVerschillende apparaten per instantie, elk afzonderlijk ondervraagd; apparaten of apparaten die uit de instellingen zijn verwijderd, worden bij het begin verwijderd\nApparaten tonen hun Eco-informatie (water en energie), de laatste pushmelding, de cloudstatus, de V-ZUG-Home-modus en de fouten op het display\nOptionele gebruikersnaam en wachtwoord per toestel voor apparaten waarvoor een aanmelding vereist is (HTTP-digest-authenticatie, wachtwoord versleuteld opgeslagen)\nZoekknop in de instellingen waarmee apparaten op het lokale netwerk worden gevonden en ze aan de tabel worden toegevoegd met het model- en serienummer; apparaten die al zijn geconfigureerd, worden genoemd in het resultaat\nDiagnostieknop per apparaat in de instellingen: toont de geanonimiseerde onbewerkte antwoorden van het toestel om in een GitHub-probleem te plakken\nDe gebruikersinstellingen van het apparaat kunnen worden bekeken en gewijzigd, gegroepeerd zoals in het menu van het apparaat\nFirmware: geïnstalleerde versies, beschikbaarheid en voortgang van updates, knoppen om te controleren of er updates zijn en deze te installeren; het apparaat blijft bereikbaar terwijl het een update installeert en opnieuw opstart\nKoelkasten en wijnkoelers: zonetemperaturen, SuperCool, SuperFreeze, PartyCooling, vakantiemodus, Silent+, koelkastmodus in zwart-wit, temperatuureenheid, binnenverlichting, sabbatmodus en deuropeningen\nOptiDos van wasmachines: het reinigingsmiddel en de dosering van de schalen A en B kunnen worden gezien en gewijzigd, en hun vulniveaus worden weergegeven\nKookplaten: vermogensniveau en pandetectie van elke kookzone (alleen lezen, geen programmabediening)\nDiagnostiek omvat ook de modi van koelkasten en wijnkoelers\nVaatwassers (en andere apparaten die programma's accepteren) krijgen één map per programma met de conceptparameters, de verzend- en resetknoppen, een stopknop, een JSON-programmacommando en het geselecteerde programma\nOvens en steamers: temperatuur in de holte- en voedselsonde, sonde, voorverwarming en deur per kookzone, ovenverlichting, kookwekker, warmhoudlade, stop per zone, en programma's die naar de kookkamer worden gestuurd met temperatuur en duur\nDe boodschap „GetHealth” toegevoegd: de systeemstatus van de beheerder toont geweigerde aanmeldingen, een V-ZUG-Home-modus die opdrachten weigert, fouten op het scherm en beschikbare firmware-updates (Common.SupportedMessages.Health)\nDe boodschap „help” toegevoegd: een beschrijving van alle berichten en de belangrijkste statussen voor AI-agenten (bijv. pi-agent), en common.supportedMessages.help\nStarten op afstand: een optie per apparaat (standaard uitgeschakeld) voegt een startknop toe aan elk programma dat het programma verzendt en start; nooit voor kookplaten",
+        "fr": "sortie initiale\nLes appareils sont ajoutés par adresse IP et affichent leurs informations et l'état du programme (inactif, en cours, terminé), interrogés à intervalles\nPlusieurs appareils par instance, chacun étant interrogé séparément ; les appareils supprimés des paramètres sont supprimés au début\nLes appareils affichent leurs informations écologiques (eau et énergie), la dernière notification push, l'état du cloud, le mode V-ZUG-Home et les erreurs à l'écran\nNom d'utilisateur et mot de passe optionnels pour les appareils nécessitant un identifiant (authentification HTTP, mot de passe crypté)\nBouton de recherche dans les paramètres qui trouve les appareils sur le réseau local et les ajoute au tableau avec leur numéro de modèle et de série ; les appareils déjà configurés sont nommés dans les résultats\nBouton de diagnostic par appliance dans les paramètres : affiche les réponses brutes anonymisées de l'appliance à coller sur GitHub\nLes paramètres utilisateur peuvent être vus et modifiés, regroupés comme dans le menu\nMicrologiciel : versions installées, disponibilité et progression des mises à jour, boutons pour vérifier et installer les mises à jour ; l'appliance reste joignable pendant l'installation et le redémarrage\nRéfrigérateurs et caves à vin : températures de zone, SuperCool, SuperFreeze, PartyCooling, mode vacances, Silent+, mode mono-réfrigérateur, unité de température, éclairage intérieur, mode sabbat et ouvertures de portes\nOptiDos des laveuses : le détergent et le dosage des bacs A et B sont visibles et leur niveau de remplissage est indiqué\nTables de cuisson : niveau de puissance et détection de la poêle par zone de cuisson (lecture seule)\nLes diagnostics portent également sur les réfrigérateurs et les caves à vin\nLes lave-vaisselle (et autres appareils acceptant des programmes) reçoivent un dossier par programme avec ses paramètres de brouillon, ses boutons d'envoi et de réinitialisation, un bouton d'arrêt, un JSON et le programme sélectionné\nFours et cuiseurs à vapeur : sonde de température, sonde, préchauffage et porte par zone de cuisson, éclairage du four, minuteur, tiroir-réchaud, arrêt par zone et programmes envoyés à la chambre de cuisson avec température et durée\nAjout du message « GetHealth » : l'état du système de l'administrateur indique des connexions refusées, un mode V-ZUG-Home refuse les commandes, des erreurs à l'écran et des mises à jour disponibles (common.supportedMessages.Health)\nAjout du message « help » : description de tous les messages et de l'état principal des agents IA (p.ex. pi-agent), et common.supportedMessages.help\nDémarrage à distance : une option par appareil (désactivée par défaut) ajoute un bouton de démarrage à chaque programme ; jamais",
+        "it": "prima versione\nLe appliance vengono aggiunte per indirizzo IP e mostrano i dati e lo stato del programma (inattivo, finito) a intervalli configurabili\nPiù dispositivi per istanza, ognuno interrogato a sé stante; i dispositivi rimossi dalle impostazioni vengono eliminati\nGli elettrodomestici mostrano Eco info (acqua ed energia), l'ultima notifica push, lo stato del cloud, la modalità V-ZUG-Home e gli errori\nNome utente e password opzionali per elettrodomestici che richiedono un accesso (autenticazione HTTP digest, password criptata)\nPulsante di ricerca nelle impostazioni che trova i dispositivi sulla rete locale e li aggiunge alla tabella con modello e numero di serie; i nomi degli elettrodomestici già configurati\nPulsante di diagnostica per appliance nelle impostazioni: mostra le risposte anonime da incollare in un problema GitHub\nLe impostazioni utente possono essere viste e modificate, raggruppate come nel menu\nFirmware: versioni installate, disponibilità e avanzamento degli aggiornamenti, pulsanti per verificare e installare gli aggiornamenti\nFrigoriferi e cantinette: temperatura di zona, SuperCool, SuperFreeze, PartyCooling, Holiday, Silent+, modalità mono frigo, unità di temperatura, luce interna, Sabbath e porte\nOptiDos delle lavatrici: detersivo e dosaggio dei vassoi A e B sono visibili e il loro livello di riempimento\nPiani cottura: rileva potenza e padella per ogni zona di cottura (sola lettura)\nLa diagnostica include anche i frigoriferi e le cantinette\nLe lavastoviglie (e altri elettrodomestici che accettano programmi) ricevono una cartella con i parametri di bozza, i pulsanti di invio e ripristino, stop, JSON e il programma selezionato\nForni e vaporiere: temperatura cavità e sonda per alimenti, sonda, preriscaldamento e porta per zona di cottura, luce forno, timer da cucina, cassetto scaldavivande, stop per zona e programmi inviati alla camera di cottura\nAggiunto il messaggio «GetHealth»: lo stato del sistema di admin mostra gli accessi rifiutati, una modalità V-ZUG-Home che rifiuta comandi, errori sul display e aggiornamenti firmware\nAggiunto «help»: descrizione di tutti i messaggi e gli stati principali degli agenti AI (ad es. pi-agent) e common.supportedmessages.help\nAvvio remoto: un'opzione per apparecchio (di default) aggiunge un pulsante di avvio a ogni programma; mai per i piani cottura",
+        "es": "versión inicial\nLos aparatos se añaden por dirección IP y muestran su información y el estado del programa (inactivo, en ejecución, acabado), con intervalos configurables\nVarios aparatos por instancia, cada uno sondeado por sí solo; los dispositivos eliminados de la configuración se eliminan al principio\nLos aparatos muestran su información ecológica (agua y energía), la última notificación push, el estado de la nube, el modo V-zug-home y los errores en la pantalla\nNombre de usuario y contraseña opcionales por dispositivo para dispositivos que requieren inicio de sesión (autenticación HTTP resumida, contraseña guardada cifrada)\nEl botón de búsqueda en la configuración busca los aparatos de la red local y los añade a la tabla con el modelo y el número de serie; los aparatos que ya están configurados aparecen en el resultado\nBotón de diagnóstico por dispositivo en la configuración: muestra las respuestas anónimas sin procesar del dispositivo para pegarlas en GitHub\nLos ajustes de usuario del aparato se pueden ver y cambiar, agrupados como en el menú del aparato\nFirmware: versiones instaladas, disponibilidad y progreso de las actualizaciones, botones para comprobar e instalar actualizaciones; el dispositivo permanece accesible mientras instala una actualización y se reinicia\nNeveras y vinotecas: temperatura de zona, SuperCool, SuperFreeze, PartyCooling, modo Holiday, Silent+, modo monofrigerador, unidad de temperatura, luz interior, modo sábado y aperturas de puertas\nOptiDOS de las lavadoras: el detergente y la dosis de las bandejas A y B se pueden ver y cambiar, y sus niveles de llenado\nPlacas: detección de nivel de potencia y sartén de cada zona de cocción (solo lectura, sin control de programa)\nEl diagnóstico también incluye los modos de nevera y vinoteca\nLos lavavajillas (y otros aparatos que aceptan programas) reciben una carpeta por programa con sus parámetros de borrador, los botones de enviar y restablecer, un botón de parada, un comando de programa JSON y el programa seleccionado\nHornos y vapores: temperatura de cavidad y sonda de alimentos, sonda, precalentamiento y puerta por zona de cocción, luz de horno, temporizador de cocina, cajón de calentamiento, parada por zona y programas enviados a la cámara de cocción con temperatura y duración\nAñadió el mensaje «GetHealth»: el estado del sistema del administrador muestra inicios de sesión rechazados, un modo V-zug-home que rechaza los comandos, errores en la pantalla y actualizaciones de firmware disponibles (common.SupportedMessages.Health)\nAñadió el mensaje «help»: descripción de todos los mensajes y estados principales de los agentes de IA (p. ej. pi-agent) y common.SupportedMessages.Help\nInicio remoto: una opción por aparato (desactivada por defecto) añade un botón de inicio a cada programa que lo envía y lo inicia; nunca para hobs",
+        "pl": "wstępne wydanie\nUrządzenia są dodawane według adresu IP i pokazują ich informacje i stan programu (bezczynny, uruchomiony, gotowy), ankietowane z konfigurowalnymi interwałami\nKilka urządzeń na instancję, każdy ankietowany samodzielnie; urządzenia urządzeń usuniętych z ustawień są usuwane na początku\nUrządzenia pokazują informacje ekologiczne (woda i energia), ostatnie powiadomienie push, stan chmury, tryb V-ZUG-home i błędy na wyświetlaczu\nOpcjonalna nazwa użytkownika i hasło dla każdego urządzenia dla urządzeń wymagających logowania (uwierzytelnianie w skrócie HTTP, hasło przechowywane w szyfrowaniu)\nPrzycisk wyszukiwania w ustawieniach, który znajduje urządzenia w sieci lokalnej i dodaje je do tabeli z modelem i numerem seryjnym; urządzenia, które są już skonfigurowane, są nazwane w wyniku\nPrzycisk diagnostyki dla urządzenia w ustawieniach: wyświetla anonimowe nieprzetworzone odpowiedzi urządzenia do wklejenia do problemu z GitHub\nUstawienia użytkownika urządzenia mogą być widoczne i zmieniane, pogrupowane tak, jak w menu urządzenia\nOprogramowanie układowe: zainstalowane wersje, dostępność i postęp aktualizacji, przyciski do sprawdzania i instalowania aktualizacji; urządzenie pozostaje dostępne podczas instalowania aktualizacji i ponownego uruchomienia\nLodówki i chłodnice do wina: temperatury strefowe, SuperCool, SuperFreeze, PartyCooling, tryb wakacyjny, Silent+, tryb mono lodówka, jednostka temperatury, oświetlenie wewnętrzne, tryb szabatu i otwory drzwi\nOptiDOS myjek: detergent i dawkowanie tac A i B można zobaczyć i zmieniać, a ich poziomy napełnienia są pokazane\nPłyty grzewcze: poziom mocy i wykrywanie patelni w każdej strefie gotowania (tylko do odczytu, brak sterowania programem)\nDiagnostyka zawiera również tryby lodówek i chłodnic do wina\nZmywarki (i inne urządzenia akceptujące programy) otrzymują jeden folder na program z jego parametrami roboczymi, przyciskami wysyłania i resetowania, przyciskiem zatrzymania, poleceniem programu JSON i wybranym programem\nPiece i parowce: temperatura wnęk i sondy spożywczej, sonda, podgrzewanie wstępne i drzwi na strefę gotowania, światło piekarnika, timer kuchenny, szuflada podgrzewająca, ogranicznik na strefę oraz programy wysyłane do komory gotowania z temperaturą i czasem trwania\nDodano komunikat „GetHealth”: stan systemu administratora pokazuje odrzucone logowania, tryb V-zug-home, który odmawia poleceń, błędy na wyświetlaczu i dostępne aktualizacje oprogramowania układowego (common.SupportedMessages.Health)\nDodano komunikat „help”: opis wszystkich wiadomości i głównych stanów dla agentów AI (np. pi-agent) oraz common.supportedMessages.help\nZdalny start: opcja na urządzenie (domyślnie wyłączona) dodaje przycisk Start do każdego programu, który go wysyła i uruchamia; nigdy dla płyt grzejnych",
+        "uk": "первинний випуск\nПрилади додаються за IP-адресою та показують свою інформацію та статус програми (непрацююча, запущена, закінчена), опитується з налаштованими інтервалами\nКілька приладів на екземпляр, кожен опитаний самостійно; пристрої приладів, вилучених з налаштувань, видаляються при запуску\nПобутова техніка показує свою Еко-інформацію (вода та енергія), останнє push-сповіщення, стан хмари, режим V-ZUG-Home та помилки на дисплеї\nНеобов'язкові ім'я користувача та пароль для кожного пристрою для пристроїв, які потребують входу (аутентифікація дайджесту HTTP, пароль зберігається зашифрованим)\nКнопка пошуку в налаштуваннях, яка знаходить прилади в локальній мережі та додає їх до таблиці з моделлю та серійним номером; прилади, які вже налаштовані, називаються в результаті\nКнопка діагностики для кожного пристрою в налаштуваннях: показує анонімні необроблені відповіді пристрою для вставки в проблему GitHub\nКористувацькі налаштування приладу можна побачити та змінювати, згруповані, як у меню приладу\nПрошивка: встановлені версії, доступність та прогрес оновлення, кнопки для перевірки та встановлення оновлень; пристрій залишається доступним під час встановлення оновлення та перезавантаження\nХолодильники та охолоджувачі вина: температурні зони, SuperCool, SuperFreeze, PartyCooling, святковий режим, Silent+, режим монохолодильника, температурний блок, внутрішнє освітлення, режим Sabbath та дверні отвори\nOptiDos миючих машин: можна побачити та змінити миючий засіб та дозування лотків А та В, а також показані рівні їх заповнення\nВарильні панелі: рівень потужності та визначення каструлі кожної зони приготування їжі (лише для читання, без керування програмою)\nДіагностика також містить режими холодильників і охолоджувачів вина\nПосудомийні машини (та інші прилади, які приймають програми) отримують по одній папці на програму з її параметрами чернетки, кнопками відправки та скидання, кнопкою зупинки, командою програми JSON та обраною програмою\nДухові шафи та пароварки: температура порожнини та харчового зонда, зонд, попередній нагрів та дверцята на зону приготування їжі, світло духовки, кухонний таймер, ящик для нагрівання, зупинка на зону та програми, що надсилаються до варильної камери з температурою та тривалістю\nДодано повідомлення «GetHealth»: стан здоров'я системи адміністратора показує відхилені логіни, режим V-ZUG-Home, який відмовляє від команд, помилок на дисплеї та доступних оновлень прошивки (Common.SupportedMessages.Health)\nДодано повідомлення «help»: опис всіх повідомлень та основних станів для агентів AI (наприклад, pi-agent) та Common.supportedMessages.help\nВіддалений запуск: опція для кожного приладу (вимкнено за замовчуванням) додає кнопку запуску до кожної програми, яка надсилає та запускає її; ніколи для варильних панелей",
+        "zh-cn": "初始版本\n设备按 IP 地址添加，并显示其信息和程序状态（空闲、运行、已完成），轮询间隔可配置\n每个实例有多个设备，每个设备单独轮询；从设置中移除的设备在启动时会被删除\n设备会在显示屏上显示其生态信息（水和能源）、上次推送通知、云端状态、V-Zug-Home模式和错误\n对于需要登录的设备，每个设备都有可选的用户名和密码（HTTP 摘要式身份验证、密码加密存储）\n设置中的搜索按钮，用于在本地网络上查找设备并将它们与型号和序列号一起添加到表格中；已配置的设备将在结果中命名\n设置中每个设备的诊断按钮：显示设备的匿名原始答案，以粘贴到 GitHub 问题中\n可以查看和更改设备的用户设置，可以像在设备菜单中一样进行分组\n固件：已安装的版本、更新可用性和进度、用于检查和安装更新的按钮；设备在安装更新和重新启动时保持可访问状态\n冰箱和葡萄酒冷却器：区域温度、SuperCool、SuperFreeze、PartyCooling、假日模式、Silent+、单冰箱模式、温度单位、室内灯、安息日模式和门开口\n清洗机的 OptiDoS：可以查看和更改托盘 A 和 B 的洗涤剂和剂量，并显示其填充量\n炉灶：每个烹饪区域的功率等级和平底锅检测（只读，无程序控制）\n诊断还包括冰箱和葡萄酒冷却器的模式\n洗碗机（和其他接受程序的设备）为每个程序提供一个文件夹，其中包含其草稿参数、发送和重置按钮、停止按钮、JSON 程序命令和所选程序\n烤箱和蒸炉：腔体和食物探头温度、探头、预热和每个烹饪区的门、烤箱灯、厨房计时器、保温抽屉、每个区域的停止，以及发送到烹饪室的带有温度和持续时间的程序\n添加了 “getHealth” 消息：管理员的系统运行状况显示登录被拒绝、拒绝命令的 V-Zug-Home 模式、显示屏上的错误和可用的固件更新（common.supportedMessages.Health）\n添加了 “帮助” 消息：对 AI 代理（例如 pi-agent）的所有消息和主要状态的描述，以及 common.supportedMessages.Help\n远程启动：每个设备都有一个选项（默认情况下处于关闭状态）为发送和启动的每个程序添加一个启动按钮；不适用于炉灶"
+      },
+      "0.0.1": {
+        "en": "initial release",
+        "de": "Erstveröffentlichung",
+        "ru": "Начальная версия",
+        "pt": "lançamento inicial",
+        "nl": "Eerste uitgave",
+        "fr": "Première version",
+        "it": "Versione iniziale",
+        "es": "Versión inicial",
+        "pl": "Pierwsze wydanie",
+        "uk": "Початкова версія",
+        "zh-cn": "首次出版"
+      }
     },
-    "native": {
-        "appliances": [],
-        "intervalRunning": 30,
-        "intervalIdle": 60,
-        "intervalUnreachable": 5,
-        "intervalSettings": 60,
-        "intervalFirmware": 6
+    "titleLang": {
+      "en": "V-ZUG",
+      "de": "V-ZUG",
+      "ru": "В-ЦУГ",
+      "pt": "V-ZUG",
+      "nl": "V-ZUG",
+      "fr": "V-ZUG",
+      "it": "V-ZUG",
+      "es": "V-ZUG",
+      "pl": "V-ZUG",
+      "uk": "В-ЗУГ",
+      "zh-cn": "V-ZUG"
     },
-    "protectedNative": ["appliances"],
-    "objects": [],
-    "instanceObjects": [
-        {
-            "_id": "info",
-            "type": "channel",
-            "common": {
-                "name": "Information"
-            },
-            "native": {}
-        },
-        {
-            "_id": "info.connection",
-            "type": "state",
-            "common": {
-                "role": "indicator.connected",
-                "name": "Device or service connected",
-                "type": "boolean",
-                "read": true,
-                "write": false,
-                "def": false
-            },
-            "native": {}
-        }
+    "desc": {
+      "en": "Local integration of V-ZUG home appliances (washing machines, dryers, dishwashers, ovens, etc.)",
+      "de": "Lokale Integration von V-ZUG Haushaltsgeräten (Waschmaschinen, Trockner, Geschirrspüler, Backöfen etc.)",
+      "ru": "Локальная интеграция бытовой техники V-ZUG (стиральные машины, сушильные машины, посудомоечные машины, духовки и т. д.)",
+      "pt": "Integração local de eletrodomésticos V-ZUG (máquinas de lavar, secar, lavar loiça, fornos, etc.)",
+      "nl": "Lokale integratie van huishoudelijke apparaten van V-ZUG (wasmachines, drogers, vaatwassers, ovens, enz.)",
+      "fr": "Intégration locale des appareils électroménagers V-ZUG (machines à laver, sèche-linge, lave-vaisselle, fours, etc.)",
+      "it": "Integrazione locale degli elettrodomestici V-ZUG (lavatrici, asciugatrici, lavastoviglie, forni, ecc.)",
+      "es": "Integración local de electrodomésticos V-ZUG (lavadoras, secadoras, lavavajillas, hornos, etc.)",
+      "pl": "Lokalna integracja sprzętu AGD V-ZUG (pralki, suszarki, zmywarki, piekarniki itp.)",
+      "uk": "Локальна інтеграція побутової техніки V-ZUG (пральні машини, сушарки, посудомийні машини, духовки тощо)",
+      "zh-cn": "V-ZUG 家电本地集成（洗衣机、烘干机、洗碗机、烤箱等）"
+    },
+    "authors": [
+      "UncleSamSwiss <samuel.weibel@gmail.com>"
+    ],
+    "keywords": [
+      "vzug",
+      "v-zug",
+      "adorawash",
+      "adoradry",
+      "adoradish",
+      "appliance",
+      "washing machine"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "vzug.png",
+    "enabled": true,
+    "extIcon": "https://raw.githubusercontent.com/UncleSamSwiss/ioBroker.vzug/main/admin/vzug.png",
+    "readme": "https://github.com/UncleSamSwiss/ioBroker.vzug/blob/main/README.md",
+    "loglevel": "info",
+    "tier": 3,
+    "mode": "daemon",
+    "type": "household",
+    "compact": false,
+    "messagebox": true,
+    "supportedMessages": {
+      "custom": true,
+      "help": true,
+      "health": true
+    },
+    "connectionType": "local",
+    "dataSource": "poll",
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=7.0.7"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.6.20"
+      }
     ]
+  },
+  "native": {
+    "appliances": [],
+    "intervalRunning": 30,
+    "intervalIdle": 60,
+    "intervalUnreachable": 5,
+    "intervalSettings": 60,
+    "intervalFirmware": 6
+  },
+  "protectedNative": [
+    "appliances"
+  ],
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Information"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "role": "indicator.connected",
+        "name": "Device or service connected",
+        "type": "boolean",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
 }
