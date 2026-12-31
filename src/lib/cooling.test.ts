@@ -167,7 +167,7 @@ describe("ApplianceManager with a CombiCooler V4000", () => {
                 {
                     name: undefined,
                     type: "string",
-                    role: "level.mode.temperatureunit",
+                    role: "text",
                     states: { "°C": "°C", "°F": "°F" },
                     read: true,
                     write: true,

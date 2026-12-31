@@ -67,7 +67,7 @@ function toParameter(key: string, value: Record<string, unknown>): DraftParamete
         const set = values.find(v => v === value.set);
         return {
             key,
-            common: { name, type, role: "level.mode", read: true, write: true, states },
+            common: { name, type, role: type === "number" ? "level" : "text", read: true, write: true, states },
             defaultValue: set ?? values[0],
         };
     }

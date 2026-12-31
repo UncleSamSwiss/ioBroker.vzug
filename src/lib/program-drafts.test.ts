@@ -20,11 +20,20 @@ describe("Program drafts", () => {
     it("offers options other than on/off as a list", () => {
         const [level] = draftParameters({ id: 1, level: { set: 2, options: [1, 2, 3] } });
         assert.equal(level.common.type, "number");
+        assert.equal(level.common.role, "level");
         assert.deepEqual(level.common.states, { 1: "1", 2: "2", 3: "3" });
         assert.equal(level.defaultValue, 2);
         assert.equal(validDraftValue(level, 3), 3);
         assert.equal(validDraftValue(level, "1"), 1);
         assert.equal(validDraftValue(level, 7), 2);
+    });
+
+    it("offers text options as a writable text list", () => {
+        const [mode] = draftParameters({ id: 1, mode: { set: "eco", options: ["eco", "intensive"] } });
+        assert.equal(mode.common.type, "string");
+        assert.equal(mode.common.role, "text");
+        assert.equal(mode.common.write, true);
+        assert.deepEqual(mode.common.states, { eco: "eco", intensive: "intensive" });
     });
 
     it("keeps numbers within min and max on the step, and falls back to the default for invalid values", () => {

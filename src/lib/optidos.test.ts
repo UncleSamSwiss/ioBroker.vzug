@@ -62,7 +62,7 @@ describe("OptiDos of an AdoraWash V6000", () => {
             const detergent = common(`${OPTIDOS}.detergentA`);
             assert.equal(detergent.write, true);
             assert.equal(detergent.type, "string");
-            assert.equal(detergent.role, "level.setting");
+            assert.equal(detergent.role, "text");
             assert.equal((detergent.states as Record<string, string>)["Woollens detergent"], "Woollens detergent");
             assert.equal(Object.keys(detergent.states as Record<string, string>).length, 10);
             assert.deepEqual(
