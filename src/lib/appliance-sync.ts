@@ -296,7 +296,13 @@ export class ApplianceSync {
         }
         this.timer = this.port.setTimer(() => {
             this.timer = undefined;
-            void this.trigger(parts);
+            // nothing awaits a scheduled poll: catch what pollOnce() lets through (e.g. a state write that
+            // fails); runPolls() has already scheduled the next poll
+            this.trigger(parts).catch((e: unknown) => {
+                if (!this.stopped) {
+                    this.logOnce("error", `Polling the Appliance at ${this.host} failed: ${String(e)}`);
+                }
+            });
         }, ms);
     }
 

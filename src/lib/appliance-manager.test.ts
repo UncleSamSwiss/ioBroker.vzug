@@ -285,6 +285,65 @@ describe("ApplianceManager reachability and polling", () => {
         assert.equal(t.state("info.connection")?.val, true);
     });
 
+    describe("when a state write of a scheduled poll fails", () => {
+        const rejections: unknown[] = [];
+        const onRejection = (e: unknown): void => {
+            rejections.push(e);
+        };
+        let listeners: NodeJS.UnhandledRejectionListener[] = [];
+
+        beforeEach(() => {
+            // replace the listener of mocha.setup.js, which throws, so an unhandled rejection fails the assertion
+            rejections.length = 0;
+            listeners = process.listeners("unhandledRejection");
+            process.removeAllListeners("unhandledRejection");
+            process.on("unhandledRejection", onRejection);
+        });
+
+        afterEach(() => {
+            process.off("unhandledRejection", onRejection);
+            for (const listener of listeners) {
+                process.on("unhandledRejection", listener);
+            }
+        });
+
+        /** Lets Node.js report unhandled rejections. */
+        async function settle(): Promise<void> {
+            await new Promise(resolve => setImmediate(resolve));
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+
+        it("logs the error once and still schedules the next poll", async () => {
+            await startManager();
+            t.port.setStateChangedAsync = () => Promise.reject(new Error("states DB not available"));
+            await fake.stop();
+            await runScheduledPoll();
+            await runScheduledPoll();
+            await settle();
+            assert.deepEqual(rejections, []);
+            assert.deepEqual(t.pendingTimers(), [INTERVALS.unreachableMs]);
+            const errors = t.logs.filter(l => l.level === "error" && l.message.includes("states DB not available"));
+            assert.equal(errors.length, 1);
+        });
+
+        it("logs no error while the adapter is stopping", async () => {
+            const m = await startManager();
+            let written = false;
+            t.port.setStateChangedAsync = () => {
+                written = true;
+                m.stop();
+                return Promise.reject(new Error("states DB not available"));
+            };
+            await fake.stop();
+            t.fireTimers();
+            await waitFor(() => written, "the poll writes info.reachable");
+            await settle();
+            assert.deepEqual(rejections, []);
+            assert.deepEqual(t.pendingTimers(), []);
+            assert.ok(!t.logs.some(l => l.level === "error"));
+        });
+    });
+
     it("corrects the role of status.remaining created by an earlier version", async () => {
         await t.port.setObjectNotExistsAsync(`${DEVICE}.status.remaining`, {
             type: "state",
