@@ -275,8 +275,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.1.5 (2026-12-31)
 
 - (UncleSamSwiss) A scheduled poll that fails (e.g. when a state can't be written) no longer crashes the adapter; the error is logged once and polling continues
 - (UncleSamSwiss) New state `info.unreachable` (role `indicator.maintenance.unreach`), the inverse of `info.reachable`, so the type detector recognizes the devices
