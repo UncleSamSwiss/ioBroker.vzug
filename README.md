@@ -258,6 +258,10 @@ The adapter answers these messages (`sendTo("vzug.0", "<message>", {...}, answer
 - Program control (dishwashers) is built from a recording of a real AdoraDish V4000 and from the data of the Home Assistant integration (partly made up, see `test/fixtures/hass-vzug/README.md`); sending, stopping and the JSON command have not been tested on a real dishwasher yet. If you own one, please try it and report what works and what does not in a GitHub issue.
 - Remote start (`program.<id>.start`) is built only from the Home Assistant integration, whose start is experimental, and has not been tested on a real appliance yet. If you allow it, please report in a GitHub issue whether your appliance starts or refuses, with the output of the diagnostics button.
 
+## Special thanks
+
+Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author of the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug). This adapter is modelled on it: its documentation of the local V-ZUG API, its program table and its test recordings made this adapter possible.
+
 ## Changelog
 
 <!--
