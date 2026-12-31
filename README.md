@@ -13,7 +13,7 @@
 
 ## vzug adapter for ioBroker
 
-Connects V-ZUG household appliances on your local network to ioBroker. The adapter talks directly to the appliances over their local HTTP interface; no cloud account is needed. It is modelled on the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug).
+Connects [V-ZUG](https://www.vzug.com) household appliances on your local network to ioBroker. The adapter talks directly to the appliances over their local HTTP interface; no cloud account is needed. It is modelled on the Home Assistant integration [hass-vzug](https://github.com/siku2/hass-vzug).
 
 Tested with an AdoraWash V4000 and an AdoraDish V4000. Other V-ZUG appliances that the V-ZUG app can reach on the local network (washers, dryers, dishwashers, ovens, steamers, hobs, fridges) should work as well; please report problems in a GitHub issue.
 
@@ -271,6 +271,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 <!--
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
+* (aayushprsingh) Added link to the V-ZUG manufacturer website in README
 -->
 ### 0.1.4 (2026-12-31)
 
