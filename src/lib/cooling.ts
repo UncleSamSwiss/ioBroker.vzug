@@ -326,7 +326,7 @@ export class CoolingExtension implements ZoneExtension {
                     common: {
                         name: ZONE_TEXTS.temperatureUnit,
                         type: "string",
-                        role: "level.mode.temperatureunit",
+                        role: "text",
                         states: { "°C": "°C", "°F": "°F" },
                         read: true,
                         write: true,

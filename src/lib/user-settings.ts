@@ -144,7 +144,7 @@ export function settingCommon(setting: UserSetting): ioBroker.StateCommon {
             return {
                 name: setting.name,
                 type: "string",
-                role: writable ? "level.setting" : "text",
+                role: "text",
                 read: true,
                 write: writable,
                 states: Object.fromEntries(setting.options.map(o => [o, o])),
