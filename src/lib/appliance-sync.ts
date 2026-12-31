@@ -300,7 +300,12 @@ export class ApplianceSync {
             // fails); runPolls() has already scheduled the next poll
             this.trigger(parts).catch((e: unknown) => {
                 if (!this.stopped) {
-                    this.logOnce("error", `Polling the Appliance at ${this.host} failed: ${String(e)}`);
+                    this.logOnce(
+                        "error",
+                        `Polling the Appliance at ${this.host} failed: ${String(e)}. The adapter keeps polling; ` +
+                            "if this error stays, check the ioBroker log for problems with the states database " +
+                            "and restart the adapter instance",
+                    );
                 }
             });
         }, ms);
