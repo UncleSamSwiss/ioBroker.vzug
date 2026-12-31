@@ -42,6 +42,7 @@ tests.integration(path.join(__dirname, ".."), {
                 const device = await harness.objects.getObjectAsync("vzug.0.12345_678901");
                 assert.equal(device?.type, "device");
                 assert.equal(device?.common.name, "AdoraWash V4000");
+                assert.deepEqual(device?.common.statusStates, { onlineId: "vzug.0.12345_678901.info.reachable" });
 
                 const state = await harness.states.getStateAsync("vzug.0.12345_678901.status.state");
                 assert.equal(state?.val, "running");

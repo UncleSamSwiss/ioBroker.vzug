@@ -59,7 +59,7 @@ The next poll starts only after the current one has finished, so polls never ove
 
 ## States
 
-Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything.
+Each appliance is a device named after its model (e.g. "AdoraWash V4000"). Its ID is the serial number with spaces replaced by `_`, e.g. `vzug.0.12345_678901`, so it doesn't change when you rename anything. Admin shows the device as connected or not from its `info.reachable` state.
 
 | State                       | Type    | Description                                                                                   |
 | --------------------------- | ------- | --------------------------------------------------------------------------------------------- |
@@ -276,6 +276,7 @@ Special thanks to [Simon Berger (@siku2)](https://github.com/siku2), the author 
 ### **WORK IN PROGRESS**
 
 - (UncleSamSwiss) Requires js-controller 8.0.2 or newer: older js-controllers can't load the adapter and stopped it with "Expected "}" but found ..."
+- (UncleSamSwiss) Each device shows in admin whether its appliance is connected (`info.reachable`)
 
 ### 0.1.1 (2026-12-31)
 

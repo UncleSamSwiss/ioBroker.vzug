@@ -71,6 +71,11 @@ describe("ApplianceManager with an AdoraWash V4000", () => {
             assert.equal(t.object(`${DEVICE}.status`)?.type, "channel");
         });
 
+        it("shows the device as connected from info.reachable", () => {
+            const common = t.object(DEVICE)?.common as ioBroker.DeviceCommon | undefined;
+            assert.deepEqual(common?.statusStates, { onlineId: `${t.port.namespace}.${DEVICE}.info.reachable` });
+        });
+
         it("shows the Appliance information", () => {
             assert.equal(value(`${DEVICE}.info.model`), "AdoraWash V4000");
             assert.equal(value(`${DEVICE}.info.type`), "WA");
@@ -265,6 +270,17 @@ describe("ApplianceManager reachability and polling", () => {
         await runScheduledPoll();
         assert.equal(t.state(`${DEVICE}.info.reachable`)?.val, true);
         assert.equal(t.state("info.connection")?.val, true);
+    });
+
+    it("adds the connected flag to a device created by an earlier version", async () => {
+        await t.port.setObjectNotExistsAsync(DEVICE, {
+            type: "device",
+            common: { name: "AdoraWash V4000" },
+            native: { host: fake.host },
+        });
+        await startManager();
+        const common = t.object(DEVICE)?.common as ioBroker.DeviceCommon | undefined;
+        assert.equal(common?.statusStates?.onlineId, `${t.port.namespace}.${DEVICE}.info.reachable`);
     });
 
     it("creates the device when an Appliance that was unreachable at start answers", async () => {
